@@ -104,11 +104,15 @@ npm run dev
 
 ### Initialize the data cache
 
-For local development, the application provides a cache initialization endpoint:
+The application loads the cache at startup and refreshes it every hour. Concurrent refresh requests share one download; an upstream failure retains the previous successful cache until the next retry. The existing manual initialization endpoint remains available for local development:
 
 ```text
 GET /carregar-cache
 ```
+
+## Tests
+
+Run `npm test` for the cache scheduling regression tests (no upstream access required).
 
 ## Deployment
 
