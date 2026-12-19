@@ -1,68 +1,156 @@
-[![Deploy Render](https://img.shields.io/badge/online-tarifas__energia__api-4caf50?style=flat-square)](https://tarifas-energia-api.onrender.com)
 
-# ⚡️ API de Tarifas de Energia Elétrica - Brasil (Versão Pública)
+# Brazilian Electricity Tariffs API
 
-API pública voltada para consumidores comuns e integração com sensores de medição (ESP32, SCT-013, Shelly, Sonoff etc.) para estimar o consumo em R$ com base em tarifas, bandeiras e impostos regionais.
+A REST API for accessing Brazilian electricity tariff data, querying electricity distributors, and estimating energy consumption costs.
 
----
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
+![REST API](https://img.shields.io/badge/Architecture-REST%20API-blue)
+![Version](https://img.shields.io/badge/Version-1.0.0-green)
 
-## 🔗 Endpoints disponíveis (uso comum)
+## Overview
 
-### ✅ Status da API
-GET /distribuidoras/status
+The Brazilian Electricity Tariffs API provides structured access to electricity tariff information based on data from ANEEL, the Brazilian National Electric Energy Agency.
 
-### ✅ Bandeira tarifária vigente
-GET /distribuidoras/bandeira/atual
+The project was developed to simplify electricity tariff data integration and support applications related to energy monitoring, consumption analysis, and cost estimation.
 
-### ✅ Lista de distribuidoras (cache ANEEL)
-GET /distribuidoras/cache
+## Features
 
-### ✅ Lista de slugs válidos
-GET /distribuidoras/slugs
+- Electricity distributor search by name
+- Distributor filtering by Brazilian state
+- Cached electricity tariff information
+- Current tariff flag information
+- Distributor lookup using unique identifiers
+- Energy consumption cost estimation
+- CSV data processing
+- JSON-based REST API responses
 
-### ✅ Lista selecionável (nome + slug)
-GET /distribuidoras/selecionaveis
+## Technology Stack
 
-### ✅ Buscar por nome (ex: ?nome=neoenergia)
-GET /distribuidoras/buscar?nome=XXX
+| Technology | Purpose |
+|---|---|
+| JavaScript | Application development |
+| Node.js | Server-side runtime |
+| Express.js | REST API framework |
+| Axios | HTTP requests and external data integration |
+| CSV Parser | CSV data processing |
+| Nodemon | Development environment |
 
-### ✅ Buscar por estado (UF)
-GET /distribuidoras/estado/DF
+## API Endpoints
 
-### ✅ Projeção de custo em R$
-POST /distribuidoras/projecao
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/distribuidoras/status` | Check API status |
+| GET | `/distribuidoras/bandeira/atual` | Retrieve current tariff flag |
+| GET | `/distribuidoras/cache` | Retrieve cached distributors |
+| GET | `/distribuidoras/slugs` | List distributor identifiers |
+| GET | `/distribuidoras/selecionaveis` | List selectable distributors |
+| GET | `/distribuidoras/buscar?nome=NAME` | Search distributors by name |
+| GET | `/distribuidoras/estado/:uf` | Filter distributors by state |
+| GET | `/distribuidoras/:slug` | Retrieve a specific distributor |
+| POST | `/distribuidoras/projecao` | Estimate energy consumption costs |
 
-Body JSON:
+## Example Request
+
+### Energy Cost Estimation
+
+`POST /distribuidoras/projecao`
+
+Request body:
+
+```json
 {
   "consumo_kwh": 100,
-  "distribuidora_slug": "neoenergia-braslia"
+  "distribuidora_slug": "neoenergia-brasilia"
 }
+```
 
-### ✅ Carregar cache manualmente
-GET /carregar-cache
+The API processes the supplied consumption and distributor information to estimate electricity costs.
 
----
+## Getting Started
 
-## ⚙️ Requisitos para rodar localmente
+### Prerequisites
 
+- Node.js
+- npm
+- Git
+
+### Installation
+
+```bash
 git clone https://github.com/mpfarias/tarifas-energia-api.git
 cd tarifas-energia-api
 npm install
-node index.js
+```
 
----
+### Start the application
 
-## 📌 Observações
+```bash
+npm start
+```
 
-- Essa versão não acessa o CSV da ANEEL em tempo real por questões de estabilidade
-- Para empresas ou usos técnicos, uma versão empresarial será lançada em breve com recursos extras
+Default local address:
 
----
+```text
+http://localhost:3000
+```
 
-## 📄 Licença
+### Development mode
 
-MIT — Livre para uso e modificação com créditos.
+```bash
+npm run dev
+```
 
----
+### Initialize the data cache
 
-Feito com 💡 por @mpfarias
+For local development, the application provides a cache initialization endpoint:
+
+```text
+GET /carregar-cache
+```
+
+## Deployment
+
+Deployment URL:
+
+https://tarifas-energia-api.onrender.com
+
+Availability may vary depending on hosting and external data services.
+
+## Potential Applications
+
+- Energy consumption monitoring
+- Electricity cost estimation tools
+- Smart home integrations
+- IoT energy monitoring solutions
+- Residential energy dashboards
+- Public data integration projects
+
+## Data Source
+
+Brazilian National Electric Energy Agency — ANEEL.
+
+https://www.gov.br/aneel/
+
+Tariff information and estimated costs may differ from actual electricity bills. Results should be treated as estimates.
+
+## Engineering Skills Demonstrated
+
+- Backend development
+- REST API design
+- External data integration
+- CSV data processing
+- Data caching
+- API endpoint design
+- JavaScript and Node.js development
+
+## Author
+
+**Marcelo Farias**
+
+Software developer focused on applied AI, automation, systems integration, and software engineering.
+
+- [LinkedIn](https://www.linkedin.com/in/mpfarias/)
+- [GitHub](https://github.com/mpfarias)
+- [Professional Website](https://www.marcelofarias.dev.br)
