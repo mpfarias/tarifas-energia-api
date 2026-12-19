@@ -7,6 +7,7 @@ import {
     listarDistribuidorasCache,
     listarDistribuidorasDinamico,
     obterBandeiraAtual,
+    listarHistoricoBandeiras,
     obterCSVdaANEEL,
     buscarDistribuidorasPorNome
 } from '../controllers/distribuidoras.controller.js';
@@ -23,6 +24,7 @@ router.get('/cache', listarDistribuidorasCache);
 //router.get('/dinamico', listarDistribuidorasDinamico);
 router.get('/atualizar/csv-url', obterCSVdaANEEL);
 router.get('/bandeira/atual', obterBandeiraAtual);
+router.get('/bandeira/historico', listarHistoricoBandeiras);
 router.get('/slugs', listarSlugsDistribuidoras);
 router.get('/selecionaveis', (req, res) => {
     const lista = (global.cachedDistribuidoras || []).map(d => ({
