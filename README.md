@@ -110,9 +110,18 @@ The application loads the cache at startup and refreshes it every hour. Concurre
 GET /carregar-cache
 ```
 
+## Tariff methodology and official sources
+
+- Residential B1 conventional application tariffs only (ordinary residential subclass, excludes social tariffs and distributed-generation compensation).
+- Both TE and TUSD are converted from R$/MWh to R$/kWh. Active validity dates are checked using the Brasília time zone.
+- `POST /distribuidoras/projecao` estimates the supplied consumption multiplied by TE + TUSD + monthly flag. It is **not a final bill**: taxes, public lighting, and connection-specific minimum availability charges are excluded.
+- `GET /distribuidoras/bandeira/historico` exposes monthly flags (initial snapshot Jan 2015–Dec 2026; refreshed from the official data source).
+- Official data: https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica and https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42.
+- ANEEL's tariff dataset does not include a state field; state information is not inferred from distributor names.
+
 ## Tests
 
-Run `npm test` for the cache scheduling regression tests (no upstream access required).
+Run `npm ci` and `npm test` for scheduling, tariff validity, TE/TUSD, historical flags and local HTTP integration tests (no upstream access required).
 
 ## Deployment
 
@@ -162,3 +171,4 @@ Software developer focused on applied AI, automation, systems integration, and s
 - [LinkedIn](https://www.linkedin.com/in/mpfarias/)
 - [GitHub](https://github.com/mpfarias)
 - [Professional Website](https://www.marcelofarias.dev.br)
+
