@@ -1,4 +1,5 @@
 import bandeiras from '../data/bandeiras.js';
+import { isCurrent, saoPauloDate, estimateEnergy } from '../services/tariffModel.js';
 import { lerDistribuidorasCSVDireto, obterDistribuidorasCSV } from '../services/aneelService.js';
 
 export const listarDistribuidoras = (req, res) => {
@@ -39,26 +40,21 @@ export const projetarConsumo = (req, res) => {
     return res.status(404).json({ sucesso: false, erro: 'Distribuidora não encontrada com o slug informado.' });
   }
 
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const mesAtual = saoPauloDate().slice(0, 7);
   const bandeira = bandeiras.find(b => b.mes === mesAtual);
   if (!bandeira) return res.status(503).json({ sucesso: false, erro: 'Bandeira tarifária indisponível para o mês atual.' });
 
-  const tarifaBase = dist.tarifa_energia_kwh || 0;
-  const adicional = bandeira.valor_adicional_kwh || 0;
-
-  const valor_estimado = consumo_kwh < 30
-    ? 23.52
-    : consumo_kwh * (tarifaBase + adicional);
-
+  if (!isCurrent(dist)) return res.status(503).json({ sucesso: false, erro: 'Tarifa vigente indisponível.' });
+  const estimate = estimateEnergy(dist, consumo_kwh, bandeira);
+  if (!estimate) return res.status(503).json({ sucesso: false, erro: 'Componentes tarifários indisponíveis.' });
   res.json({
     sucesso: true,
     dados: {
       distribuidora: dist.distribuidora,
       consumo_kwh,
-      tarifa_kwh: tarifaBase,
       bandeira: bandeira.tipo,
-      adicional_bandeira: adicional,
-      valor_estimado: parseFloat(valor_estimado.toFixed(2))
+      adicional_bandeira: bandeira.valor_adicional_kwh,
+      ...estimate
     }
   });
 };
@@ -124,9 +120,14 @@ export const buscarDistribuidorasPorNome = (req, res) => {
 };
 
 export const obterBandeiraAtual = (req, res) => {
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const mesAtual = saoPauloDate().slice(0, 7);
   const bandeira = bandeiras.find(b => b.mes === mesAtual);
   if (!bandeira) return res.status(503).json({ sucesso: false, erro: 'Bandeira tarifária indisponível para o mês atual.' });
 
   res.json({ sucesso: true, dados: bandeira });
+};
+
+
+export const listarHistoricoBandeiras = (req, res) => {
+  res.json({ sucesso: true, dados: bandeiras });
 };

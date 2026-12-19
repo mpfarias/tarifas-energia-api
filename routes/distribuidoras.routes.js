@@ -7,6 +7,7 @@ import {
     listarDistribuidorasCache,
     listarDistribuidorasDinamico,
     obterBandeiraAtual,
+    listarHistoricoBandeiras,
     obterCSVdaANEEL,
     buscarDistribuidorasPorNome
 } from '../controllers/distribuidoras.controller.js';
@@ -23,9 +24,10 @@ router.get('/cache', listarDistribuidorasCache);
 //router.get('/dinamico', listarDistribuidorasDinamico);
 router.get('/atualizar/csv-url', obterCSVdaANEEL);
 router.get('/bandeira/atual', obterBandeiraAtual);
+router.get('/bandeira/historico', listarHistoricoBandeiras);
 router.get('/slugs', listarSlugsDistribuidoras);
 router.get('/selecionaveis', (req, res) => {
-    const lista = global.cachedDistribuidoras.map(d => ({
+    const lista = (global.cachedDistribuidoras || []).map(d => ({
         nome: d.distribuidora,
         slug: d.slug
     }));
@@ -34,7 +36,7 @@ router.get('/selecionaveis', (req, res) => {
 router.get('/estado/:uf', (req, res) => {
     const uf = req.params.uf.toUpperCase();
 
-    const resultado = global.cachedDistribuidoras.filter(d => d.estado?.toUpperCase() === uf);
+    const resultado = (global.cachedDistribuidoras || []).filter(d => d.estado?.toUpperCase() === uf);
     if (!resultado.length) {
         return res.status(404).json({ sucesso: false, erro: 'Nenhuma distribuidora encontrada para esse estado.' });
     }
