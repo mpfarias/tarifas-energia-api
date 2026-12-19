@@ -1,6 +1,8 @@
 import { obterDistribuidorasCSV, lerDistribuidorasCSVDireto } from './aneelService.js';
 
-export const carregarDistribuidorasResidenciais = async () => {
+import { coalesceRefresh } from './cacheRefresh.js';
+
+export const carregarDistribuidorasResidenciais = coalesceRefresh(async () => {
   try {
     console.log('🔄 Carregando dados da ANEEL...');
 
@@ -32,4 +34,4 @@ export const carregarDistribuidorasResidenciais = async () => {
     global.cachedDistribuidoras ??= [];
     throw erro;
   }
-};
+});
