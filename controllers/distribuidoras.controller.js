@@ -2,12 +2,12 @@ import bandeiras from '../data/bandeiras.js';
 import { lerDistribuidorasCSVDireto, obterDistribuidorasCSV } from '../services/aneelService.js';
 
 export const listarDistribuidoras = (req, res) => {
-  res.json({ sucesso: true, dados: distribuidoras });
+  res.json({ sucesso: true, dados: global.cachedDistribuidoras || [] });
 };
 
 export const buscarDistribuidora = (req, res) => {
   const { slug } = req.params;
-  const dist = distribuidoras.find(d => d.slug === slug);
+  const dist = (global.cachedDistribuidoras || []).find(d => d.slug === slug);
 
   if (!dist) {
     return res.status(404).json({ sucesso: false, erro: 'Distribuidora não encontrada' });
@@ -17,13 +17,13 @@ export const buscarDistribuidora = (req, res) => {
 };
 
 export const projetarConsumo = (req, res) => {
-  const { consumo_kwh, distribuidora_slug } = req.body;
+  const { consumo_kwh, distribuidora_slug } = req.body || {};
 
   if (consumo_kwh === undefined || consumo_kwh === null || distribuidora_slug === undefined || distribuidora_slug === null) {
     return res.status(400).json({ sucesso: false, erro: 'Os campos consumo_kwh e distribuidora_slug são obrigatórios.' });
   }
 
-  if (typeof consumo_kwh !== 'number' || isNaN(consumo_kwh) || consumo_kwh <= 0) {
+  if (typeof consumo_kwh !== 'number' || !Number.isFinite(consumo_kwh) || consumo_kwh <= 0) {
     return res.status(400).json({ sucesso: false, erro: 'O campo consumo_kwh deve ser um número positivo.' });
   }
 
@@ -31,7 +31,7 @@ export const projetarConsumo = (req, res) => {
     return res.status(400).json({ sucesso: false, erro: 'O campo distribuidora_slug deve ser uma string não vazia.' });
   }
 
-  const dist = global.cachedDistribuidoras.find(
+  const dist = (global.cachedDistribuidoras || []).find(
     d => d.slug === distribuidora_slug.toLowerCase()
   );
 
@@ -40,7 +40,8 @@ export const projetarConsumo = (req, res) => {
   }
 
   const mesAtual = new Date().toISOString().slice(0, 7);
-  const bandeira = bandeiras.find(b => b.mes === mesAtual) || { tipo: 'verde', valor_adicional_kwh: 0 };
+  const bandeira = bandeiras.find(b => b.mes === mesAtual);
+  if (!bandeira) return res.status(503).json({ sucesso: false, erro: 'Bandeira tarifária indisponível para o mês atual.' });
 
   const tarifaBase = dist.tarifa_energia_kwh || 0;
   const adicional = bandeira.valor_adicional_kwh || 0;
@@ -95,23 +96,23 @@ export const listarDistribuidorasDinamico = async (req, res) => {
 };
 
 export const listarDistribuidorasCache = (req, res) => {
-  const unicas = [...new Set(global.cachedDistribuidoras.map(d => d.distribuidora))];
+  const unicas = [...new Set((global.cachedDistribuidoras || []).map(d => d.distribuidora))];
   res.json({ sucesso: true, dados: unicas.sort() });
 };
 
 export const listarSlugsDistribuidoras = (req, res) => {
-  const slugs = global.cachedDistribuidoras.map(d => d.slug);
+  const slugs = (global.cachedDistribuidoras || []).map(d => d.slug);
   res.json({ sucesso: true, dados: slugs.sort() });
 };
 
 export const buscarDistribuidorasPorNome = (req, res) => {
-  const termo = req.query.nome?.toLowerCase();
+  const termo = typeof req.query.nome === 'string' ? req.query.nome.toLowerCase() : '';
 
   if (!termo) {
     return res.status(400).json({ sucesso: false, erro: 'Informe o parâmetro ?nome=' });
   }
 
-  const resultados = global.cachedDistribuidoras.filter(d =>
+  const resultados = (global.cachedDistribuidoras || []).filter(d =>
     d.distribuidora.toLowerCase().includes(termo)
   );
 
@@ -124,7 +125,8 @@ export const buscarDistribuidorasPorNome = (req, res) => {
 
 export const obterBandeiraAtual = (req, res) => {
   const mesAtual = new Date().toISOString().slice(0, 7);
-  const bandeira = bandeiras.find(b => b.mes === mesAtual) || { tipo: 'verde', valor_adicional_kwh: 0 };
+  const bandeira = bandeiras.find(b => b.mes === mesAtual);
+  if (!bandeira) return res.status(503).json({ sucesso: false, erro: 'Bandeira tarifária indisponível para o mês atual.' });
 
   res.json({ sucesso: true, dados: bandeira });
 };
