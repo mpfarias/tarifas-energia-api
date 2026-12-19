@@ -145,6 +145,10 @@ Tariff information and estimated costs may differ from actual electricity bills.
 - API endpoint design
 - JavaScript and Node.js development
 
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
 ## Author
 
 **Marcelo Farias**
