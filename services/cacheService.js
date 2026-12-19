@@ -23,11 +23,13 @@ export const carregarDistribuidorasResidenciais = async () => {
         fim_vigencia: d.DatFimVigencia,
       }));
 
+    if (!residenciais.length) throw new Error('A ANEEL não retornou tarifas residenciais válidas.');
     global.cachedDistribuidoras = residenciais;
     console.log(`✅ ${residenciais.length} distribuidoras residenciais carregadas com sucesso.`);
 
   } catch (erro) {
     console.error('❌ Erro ao carregar distribuidoras da ANEEL:', erro.message);
-    global.cachedDistribuidoras = []; // Garante que não quebra rotas
+    global.cachedDistribuidoras ??= [];
+    throw erro;
   }
 };
