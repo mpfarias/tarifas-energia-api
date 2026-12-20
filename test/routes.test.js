@@ -33,3 +33,13 @@ test('HTTP endpoints: status, input validation, estimates and expired tariffs', 
     assert.equal((await post({consumo_kwh:10,distribuidora_slug:'test'})).status,503);
   } finally { flags.splice(0,flags.length,...previous); await new Promise(r=>server.close(r)); }
 });
+
+test('unloaded tariff cache returns 503, not false distributor 404', async () => {
+  global.cachedDistribuidoras = [];
+  const app = express(); app.use('/distribuidoras', routes);
+  const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
+  try {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + '/distribuidoras/estado/DF');
+    assert.equal(res.status, 503); assert.equal(res.headers.get('retry-after'), '60');
+  } finally { await new Promise(r => server.close(r)); }
+});

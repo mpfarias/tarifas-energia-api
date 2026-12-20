@@ -1,6 +1,6 @@
 import express from 'express';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
-import { carregarDistribuidorasResidenciais } from './services/cacheService.js';
+import { carregarDistribuidorasResidenciais, initializeTariffCache } from './services/cacheService.js';
 
 import { refreshFlags } from './services/flagService.js';
 import { startCacheRefresh } from './services/cacheRefresh.js';
@@ -28,6 +28,7 @@ app.get('/', (req, res) => {
 });
 
 global.cachedDistribuidoras ??= [];
+initializeTariffCache();
 
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);

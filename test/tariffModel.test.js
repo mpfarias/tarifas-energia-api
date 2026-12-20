@@ -50,3 +50,12 @@ test('state coverage is joined by exact ANEEL CNPJ, including multi-state distri
   assert.deepEqual(unknown.estados, []);
   assert.equal(unknown.referencia_estados, null);
 });
+
+test('official startup snapshot is limited to current tariffs and seven days', async () => {
+  const { snapshotTariffs } = await import('../services/cacheService.js');
+  const rows = snapshotTariffs('2026-12-20');
+  assert.equal(rows.length, 103);
+  assert.ok(rows.every(row => row.inicio_vigencia <= '2026-12-20' && row.fim_vigencia >= '2026-12-20'));
+  assert.equal(snapshotTariffs('2026-12-28').length, 0);
+  assert.equal(snapshotTariffs('2026-12-19').length, 0);
+});
