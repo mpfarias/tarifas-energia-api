@@ -52,3 +52,19 @@ test('startup and scheduled refresh retry after failure and can stop', async () 
   handle.stop();
   assert.equal(cancelled, 7);
 });
+
+test('failed startup schedules a fast retry rather than waiting for the hourly interval', async () => {
+  let retry, calls = 0;
+  const handle = startCacheRefresh(async () => {
+    if (++calls === 1) throw Error('502');
+  }, {
+    schedule: () => 1, cancel: () => {}, onError: () => {},
+    scheduleRetry: (fn, ms) => { assert.equal(ms, 60000); retry = fn; return 2; },
+    cancelRetry: () => {},
+  });
+  await handle.initial;
+  assert.equal(typeof retry, 'function');
+  await retry();
+  assert.equal(calls, 2);
+  handle.stop();
+});
