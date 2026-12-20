@@ -10,13 +10,19 @@ test('HTTP endpoints: status, input validation, estimates and expired tariffs', 
   const previous = flags.slice();
   if (!flags.some(f=>f.mes===month)) flags.push({mes:month,tipo:'verde',valor_adicional_kwh:0});
   const row={distribuidora:'Test',slug:'test',tarifa_energia_kwh:0.3,tarifa_uso_kwh:0.4,inicio_vigencia:today,fim_vigencia:today};
-  global.cachedDistribuidoras=[row];
+  global.cachedDistribuidoras=[{...row,slug:'multi',estado:null,estados:['DF','GO']},row];
   const app=express();app.use(express.json());app.use('/distribuidoras',routes);
   const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
   const url='http://127.0.0.1:'+server.address().port+'/distribuidoras';
   const post=body=>fetch(url+'/projecao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   try {
     assert.equal((await fetch(url+'/status')).status,200);
+    for (const uf of ['DF','GO']) {
+      const response = await fetch(url+'/estado/'+uf);
+      assert.equal(response.status,200);
+      assert.equal((await response.json()).dados[0].slug,'multi');
+    }
+    assert.equal((await fetch(url+'/estado/AC')).status,404);
     assert.equal((await post({consumo_kwh:'10',distribuidora_slug:'test'})).status,400);
     assert.equal((await post({consumo_kwh:10,distribuidora_slug:'missing'})).status,404);
     const response=await post({consumo_kwh:10,distribuidora_slug:'test'});
