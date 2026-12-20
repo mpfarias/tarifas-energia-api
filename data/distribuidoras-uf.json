@@ -1,0 +1,646 @@
+{
+  "fonte": "https://dadosabertos.aneel.gov.br/dataset/7cacb2c4-b165-4591-a793-9ed20d1f167d",
+  "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+  "fonte_codigos_uf": "https://www.ibge.gov.br/explica/codigos-dos-municipios.php",
+  "consultado_em": "2026-12-20",
+  "metodologia": "INDGER dados comerciais, município IBGE com unidades consumidoras ativas positivas; CNPJ exato; competência 2026-10 ou última disponível para faltantes. Não equivale ao perímetro legal da concessão.",
+  "distribuidoras": {
+    "01229747000189": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "01377555000110": {
+      "estados": [
+        "GO"
+      ],
+      "competencia": "2026-10"
+    },
+    "01543032000104": {
+      "estados": [
+        "GO"
+      ],
+      "competencia": "2026-10"
+    },
+    "02016440000162": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "02302100000106": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "02328280000197": {
+      "estados": [
+        "MG",
+        "MS",
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "02341467000120": {
+      "estados": [
+        "AM"
+      ],
+      "competencia": "2026-10"
+    },
+    "02341470000144": {
+      "estados": [
+        "RR"
+      ],
+      "competencia": "2026-10"
+    },
+    "03467321000199": {
+      "estados": [
+        "MT"
+      ],
+      "competencia": "2026-10"
+    },
+    "04065033000170": {
+      "estados": [
+        "AC"
+      ],
+      "competencia": "2026-10"
+    },
+    "04172213000151": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "04368898000106": {
+      "estados": [
+        "PR",
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "04895728000180": {
+      "estados": [
+        "PA"
+      ],
+      "competencia": "2026-10"
+    },
+    "05914650000166": {
+      "estados": [
+        "RO"
+      ],
+      "competencia": "2026-10"
+    },
+    "05965546000109": {
+      "estados": [
+        "AP"
+      ],
+      "competencia": "2026-10"
+    },
+    "06272793000184": {
+      "estados": [
+        "MA"
+      ],
+      "competencia": "2026-10"
+    },
+    "06840748000189": {
+      "estados": [
+        "PI"
+      ],
+      "competencia": "2026-10"
+    },
+    "06981180000116": {
+      "estados": [
+        "MG"
+      ],
+      "competencia": "2026-10"
+    },
+    "07047251000170": {
+      "estados": [
+        "CE"
+      ],
+      "competencia": "2026-10"
+    },
+    "07282377000120": {
+      "estados": [
+        "MG",
+        "PR",
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "07522669000192": {
+      "estados": [
+        "DF"
+      ],
+      "competencia": "2026-10"
+    },
+    "08324196000181": {
+      "estados": [
+        "RN"
+      ],
+      "competencia": "2026-10"
+    },
+    "08336783000190": {
+      "estados": [
+        "PR",
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "08467115000100": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "09095183000140": {
+      "estados": [
+        "PB",
+        "PE"
+      ],
+      "competencia": "2026-10"
+    },
+    "09257558000121": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "09364804000144": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "10532365000110": {
+      "estados": [
+        "PR"
+      ],
+      "competencia": "2026-10"
+    },
+    "10835932000108": {
+      "estados": [
+        "AL",
+        "PB",
+        "PE"
+      ],
+      "competencia": "2026-10"
+    },
+    "11615872000180": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "11810343000138": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2023-08",
+      "confirmacao_adicional": "https://www.arsesp.sp.gov.br/Documentosgerais/Cartilha%20Tarifas%20de%20Fornecimento%20de%20Energia%20El%C3%A9trica%2021-09-26.pdf#page=19"
+    },
+    "12272084000100": {
+      "estados": [
+        "AL"
+      ],
+      "competencia": "2026-10"
+    },
+    "13017462000163": {
+      "estados": [
+        "SE"
+      ],
+      "competencia": "2026-10"
+    },
+    "13107842000199": {
+      "estados": [
+        "SE"
+      ],
+      "competencia": "2026-10"
+    },
+    "13255658000196": {
+      "estados": [
+        "BA",
+        "SE"
+      ],
+      "competencia": "2026-09"
+    },
+    "15139629000194": {
+      "estados": [
+        "AL",
+        "BA",
+        "TO"
+      ],
+      "competencia": "2026-10"
+    },
+    "15413826000150": {
+      "estados": [
+        "MS"
+      ],
+      "competencia": "2026-10"
+    },
+    "19527639000158": {
+      "estados": [
+        "MG",
+        "RJ"
+      ],
+      "competencia": "2026-10"
+    },
+    "23664303000104": {
+      "estados": [
+        "MG"
+      ],
+      "competencia": "2026-10"
+    },
+    "25086034000171": {
+      "estados": [
+        "TO"
+      ],
+      "competencia": "2026-10"
+    },
+    "27485069000109": {
+      "estados": [
+        "ES"
+      ],
+      "competencia": "2026-10"
+    },
+    "27707397000102": {
+      "estados": [
+        "RJ"
+      ],
+      "competencia": "2026-10"
+    },
+    "28152650000171": {
+      "estados": [
+        "ES"
+      ],
+      "competencia": "2026-10"
+    },
+    "28610236000169": {
+      "estados": [
+        "RJ"
+      ],
+      "competencia": "2026-10"
+    },
+    "30460297000139": {
+      "estados": [
+        "PR"
+      ],
+      "competencia": "2026-10"
+    },
+    "31465487000101": {
+      "estados": [
+        "MG",
+        "RJ"
+      ],
+      "competencia": "2026-10"
+    },
+    "33050071000158": {
+      "estados": [
+        "MG",
+        "RJ"
+      ],
+      "competencia": "2026-10"
+    },
+    "33050196000188": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "44560381000139": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "46598678000119": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "49313653000110": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "49606312000132": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "50105865000190": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "50235449000107": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "52548732000114": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "52777034000190": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "53176038000186": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "53859112000169": {
+      "estados": [
+        "MG",
+        "PR",
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "55188502000180": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "57384943000182": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "60196987000193": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "60444437000146": {
+      "estados": [
+        "MG",
+        "RJ"
+      ],
+      "competencia": "2026-10"
+    },
+    "61695227000193": {
+      "estados": [
+        "SP"
+      ],
+      "competencia": "2026-10"
+    },
+    "75568154000183": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "75805895000130": {
+      "estados": [
+        "PR"
+      ],
+      "competencia": "2026-10"
+    },
+    "75826404000138": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "76583962000182": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "78274610000170": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "78829843000192": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "79850574000109": {
+      "estados": [
+        "PR"
+      ],
+      "competencia": "2026-10"
+    },
+    "82574864000181": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "83646653000170": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "83647990000181": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-09"
+    },
+    "83855973000130": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "85318640000105": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "85665990000130": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86301124000122": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86433042000131": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86439510000185": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86444163000189": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86448057000173": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86449170000173": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86512670000102": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86531175000140": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-08"
+    },
+    "86532348000145": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "86533346000170": {
+      "estados": [
+        "SC"
+      ],
+      "competencia": "2026-10"
+    },
+    "87462750000163": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-08"
+    },
+    "87656989000174": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "87776043000141": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "88022918000182": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "88446034000155": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "89435598000155": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "89889604000144": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "90660754000160": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "91950261000128": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "91982348000187": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "95289500000100": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "95824322000161": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "97081434000103": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "97505838000179": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "97578090000134": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "97839922000129": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    },
+    "98042963000152": {
+      "estados": [
+        "RS"
+      ],
+      "competencia": "2026-10"
+    }
+  }
+}
