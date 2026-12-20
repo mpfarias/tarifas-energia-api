@@ -36,7 +36,7 @@ router.get('/selecionaveis', (req, res) => {
 router.get('/estado/:uf', (req, res) => {
     const uf = req.params.uf.toUpperCase();
 
-    const resultado = (global.cachedDistribuidoras || []).filter(d => d.estado?.toUpperCase() === uf);
+    const resultado = (global.cachedDistribuidoras || []).filter(d => Array.isArray(d.estados) ? d.estados.includes(uf) : d.estado?.toUpperCase() === uf);
     if (!resultado.length) {
         return res.status(404).json({ sucesso: false, erro: 'Nenhuma distribuidora encontrada para esse estado.' });
     }
