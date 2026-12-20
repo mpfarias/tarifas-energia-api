@@ -35,3 +35,18 @@ test('official flag snapshot has all months since Jan 2015 and no duplicate mont
   assert.equal(parseFlags([row])[0].valor_adicional_kwh,0.07877);
   assert.throws(()=>parseFlags([row,row]),/Duplicate/);
 });
+
+test('state coverage is joined by exact ANEEL CNPJ, including multi-state distributors', () => {
+  const [df] = selectResidential([base], '2026-12-20');
+  assert.equal(df.estado, 'DF');
+  assert.deepEqual(df.estados, ['DF']);
+  assert.equal(df.referencia_estados, '2026-10');
+  const [multi] = selectResidential([{...base, NumCNPJDistribuidora:'13255658000196', SigAgente:'SULGIPE'}], '2026-12-20');
+  assert.equal(multi.estado, null);
+  assert.deepEqual(multi.estados, ['BA','SE']);
+  assert.equal(multi.referencia_estados, '2026-09');
+  const [unknown] = selectResidential([{...base, NumCNPJDistribuidora:'00000000000000'}], '2026-12-20');
+  assert.equal(unknown.estado, null);
+  assert.deepEqual(unknown.estados, []);
+  assert.equal(unknown.referencia_estados, null);
+});
