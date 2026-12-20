@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+const coverage = JSON.parse(readFileSync(new URL('../data/distribuidoras-uf.json', import.meta.url), 'utf8')).distribuidoras;
+
 // ANEEL data dictionary and live dataset (tarifas-homologadas-distribuidoras).
 export const officialFilters = {
   DscClasse: 'Residencial', DscSubGrupo: 'B1', DscModalidadeTarifaria: 'Convencional',
@@ -32,10 +35,13 @@ export function selectResidential(rows, today = saoPauloDate()) {
     const te = decimal(row.VlrTE), tusd = decimal(row.VlrTUSD);
     if (te === null || tusd === null || te < 0 || tusd < 0 || !row.SigAgente
       || !/^\d{14}$/.test(row.NumCNPJDistribuidora)) continue;
+    const location = coverage[row.NumCNPJDistribuidora];
+    const states = location?.estados ?? [];
     const mapped = {
       distribuidora: row.SigAgente,
       slug: row.SigAgente.toLowerCase().replace(/\s+/g, '-').normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
-      estado: row.SigUF || null, cnpj: row.NumCNPJDistribuidora,
+      estado: states.length === 1 ? states[0] : null, estados: states,
+      referencia_estados: location?.competencia ?? null, cnpj: row.NumCNPJDistribuidora,
       tarifa_energia_kwh: Number((te / 1000).toFixed(5)), tarifa_uso_kwh: Number((tusd / 1000).toFixed(5)),
       modalidade: row.DscModalidadeTarifaria, subgrupo: row.DscSubGrupo,
       inicio_vigencia: row.DatInicioVigencia, fim_vigencia: row.DatFimVigencia,
