@@ -117,7 +117,7 @@ GET /carregar-cache
 - `POST /distribuidoras/projecao` estimates the supplied consumption multiplied by TE + TUSD + monthly flag. It is **not a final bill**: taxes, public lighting, and connection-specific minimum availability charges are excluded.
 - `GET /distribuidoras/bandeira/historico` exposes monthly flags (initial snapshot Jan 2015–Dec 2026; refreshed from the official data source).
 - Official data: https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica and https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42.
-- ANEEL's tariff dataset does not include a state field; state information is not inferred from distributor names.
+- ANEEL's tariff dataset does not include a state field. The API joins CNPJ with an official INDGER commercial-data snapshot of active consumer units by IBGE municipality (see `data/distribuidoras-uf.json`). `estados` lists observed states; `estado` is the sole state when unambiguous, otherwise null. `referencia_estados` is the reporting month. State filtering accepts multi-state coverage. This is observed service coverage, not the legal concession perimeter; unknown CNPJs remain unclassified. The snapshot must be refreshed separately when ANEEL publishes new geographic data.
 
 ## Tests
 
