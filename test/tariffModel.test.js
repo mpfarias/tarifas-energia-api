@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { selectResidential, officialFilters, estimateEnergy, decimal } from '../services/tariffModel.js';
 import { parseFlags } from '../services/flagModel.js';
@@ -53,9 +54,13 @@ test('state coverage is joined by exact ANEEL CNPJ, including multi-state distri
 
 test('official startup snapshot is limited to current tariffs and seven days', async () => {
   const { snapshotTariffs } = await import('../services/cacheService.js');
-  const rows = snapshotTariffs('2026-12-20');
-  assert.equal(rows.length, 103);
-  assert.ok(rows.every(row => row.inicio_vigencia <= '2026-12-20' && row.fim_vigencia >= '2026-12-20'));
-  assert.equal(snapshotTariffs('2026-12-28').length, 0);
-  assert.equal(snapshotTariffs('2026-12-19').length, 0);
+  const capture = JSON.parse(readFileSync(new URL('../data/tarifas-residenciais-snapshot.json', import.meta.url), 'utf8'));
+  const date = capture.retrieved_on;
+  const shift = days => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+  const rows = snapshotTariffs(date);
+  assert.ok(rows.length > 0);
+  assert.equal(rows.length, capture.records.length);
+  assert.ok(rows.every(row => row.inicio_vigencia <= date && row.fim_vigencia >= date));
+  assert.equal(snapshotTariffs(shift(8)).length, 0);
+  assert.equal(snapshotTariffs(shift(-1)).length, 0);
 });
