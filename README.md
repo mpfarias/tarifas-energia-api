@@ -127,7 +127,7 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/distribuidoras/:slug` | Retrieve a specific distributor |
 | POST | `/distribuidoras/projecao` | Estimate energy consumption costs |
 
-**Source metadata:** `GET /distribuidoras/atualizar/csv-url` looks up the official ANEEL CSV URL. Despite its name, it does not refresh the cache. API consumers do not need this route.
+**Source metadata:** `GET /distribuidoras/atualizar/csv-url` returns the configured official ANEEL CSV URL used by tariff imports. It does not contact ANEEL, verify source availability, or refresh the cache. API consumers do not need this route.
 
 ## Distributor identity resolution
 
@@ -1059,8 +1059,10 @@ The API processes the supplied consumption and distributor information to estima
 ```bash
 git clone https://github.com/mpfarias/tarifas-energia-api.git
 cd tarifas-energia-api
-npm install
+npm ci
 ```
+
+Install dependencies from the committed lockfile; `node_modules` is not versioned.
 
 ### Start the application
 

@@ -128,7 +128,7 @@
           "Geral / General"
         ],
         "summary": "URL da fonte CSV / CSV source URL",
-        "description": "Consulta metadados da fonte oficial. Não atualiza o cache. Depende da ANEEL.",
+        "description": "Informa a URL oficial configurada para a importação CSV. Não consulta a disponibilidade da ANEEL nem atualiza o cache. / Configured official CSV source; not an upstream availability check.",
         "operationId": "getSourceUrl",
         "responses": {
           "200": {
@@ -167,16 +167,6 @@
                   "dados": {
                     "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv"
                   }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Erro ao consultar fonte / Upstream error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

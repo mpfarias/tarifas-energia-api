@@ -127,7 +127,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | GET | `/distribuidoras/:slug` | Consulta uma distribuidora específica |
 | POST | `/distribuidoras/projecao` | Estima custos de consumo de energia |
 
-**Metadados da fonte:** `GET /distribuidoras/atualizar/csv-url` consulta a URL do CSV oficial da ANEEL. Apesar do nome, não atualiza o cache. Não é necessário para consumir os dados da API.
+**Metadados da fonte:** `GET /distribuidoras/atualizar/csv-url` retorna a URL oficial da ANEEL configurada para as importações tarifárias. Não consulta a ANEEL, não verifica a disponibilidade da fonte e não atualiza o cache. Não é necessário para consumir os dados da API.
 
 ## Identificação de distribuidoras
 
@@ -1059,8 +1059,10 @@ A API processa o consumo e as informações da distribuidora fornecidos para est
 ```bash
 git clone https://github.com/mpfarias/tarifas-energia-api.git
 cd tarifas-energia-api
-npm install
+npm ci
 ```
+
+Instale as dependências a partir do lockfile versionado; `node_modules` não é versionado.
 
 ### Iniciar a aplicação
 

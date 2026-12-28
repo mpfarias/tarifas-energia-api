@@ -2,6 +2,7 @@ import bandeiras, { announcedFlags } from '../data/bandeiras.js';
 import { flagForMonth, effectiveFlagHistory } from '../services/flagModel.js';
 import { isCurrent, saoPauloDate, estimateEnergy } from '../services/tariffModel.js';
 import { lerDistribuidorasCSVDireto, obterDistribuidorasCSV } from '../services/aneelService.js';
+import { SOURCE } from '../services/advancedTariffService.js';
 
 export const listarDistribuidoras = (req, res) => {
   res.json({ sucesso: true, dados: global.cachedDistribuidoras || [] });
@@ -60,13 +61,9 @@ export const projetarConsumo = (req, res) => {
   });
 };
 
-export const obterCSVdaANEEL = async (req, res) => {
-  try {
-    const url = await obterDistribuidorasCSV();
-    res.json({ sucesso: true, dados: { url } });
-  } catch (error) {
-    res.status(500).json({ sucesso: false, erro: 'Erro ao obter CSV da ANEEL' });
-  }
+// Report the actual configured CSV source, without probing availability or triggering a refresh.
+export const obterCSVdaANEEL = (req, res) => {
+  res.json({ sucesso: true, dados: { url: SOURCE } });
 };
 
 export const listarDistribuidorasDinamico = async (req, res) => {
