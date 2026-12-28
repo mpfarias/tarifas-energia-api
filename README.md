@@ -23,7 +23,7 @@ The project was developed to simplify electricity tariff data integration and su
 - Observed electricity distributors by IBGE municipality code
 - Cached electricity tariff information
 - Current tariff flag information
-- Distributor lookup using unique identifiers
+- Distributor identity resolution by CNPJ, observed official names and legacy slugs
 - Energy consumption cost estimation
 - CSV data processing
 - JSON-based REST API responses
@@ -43,6 +43,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
 | GET | `/distribuidoras/status` | Check API status |
@@ -54,6 +55,89 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/distribuidoras/estado/:uf` | Filter distributors by state |
 | GET | `/distribuidoras/:slug` | Retrieve a specific distributor |
 | POST | `/distribuidoras/projecao` | Estimate energy consumption costs |
+
+## Distributor identity resolution
+
+`GET /identificadores/distribuidoras?identificador=VALUE` resolves a single distributor identity by exact CNPJ (14 digits, including leading zeros, or standard punctuation), official short/legal name, or legacy slug. The query parameter is required, accepts one string up to 256 characters, and cannot be repeated. Text matching ignores case, accents and runs of punctuation/spacing; it is exact after normalization, not prefix, substring or fuzzy matching. Numeric-only input must be a CNPJ. A CNPJ is an observed identifier, not an independent registry validation.
+
+Examples (URL-encode names and punctuation):
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=02341470000144'
+curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=Roraima%20Energia'
+curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=ambar-roraima'
+```
+
+Example response from the 28 December 2026 snapshots (source metadata and aliases can change):
+
+```json
+{
+  "sucesso": true,
+  "dados": {
+    "cnpj": "02341470000144",
+    "nomes_tarifarios": [
+      "Âmbar Roraima"
+    ],
+    "razao_social_indger": "RORAIMA ENERGIA S.A.",
+    "aliases": [
+      {
+        "nome": "RORAIMA ENERGIA S.A.",
+        "fontes": [
+          "indger_razao_social"
+        ]
+      },
+      {
+        "nome": "Roraima Energia",
+        "fontes": [
+          "indger_sigla"
+        ]
+      },
+      {
+        "nome": "ambar-roraima",
+        "fontes": [
+          "slug_legado"
+        ]
+      },
+      {
+        "nome": "Âmbar Roraima",
+        "fontes": [
+          "cache_residencial",
+          "tarifa_vigente"
+        ]
+      }
+    ],
+    "slugs_legados": [
+      "ambar-roraima"
+    ],
+    "tarifa_vigente_disponivel": true
+  },
+  "fonte": {
+    "tarifas": {
+      "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+      "data_coleta": "2026-12-28",
+      "data_geracao": "2026-12-28",
+      "vigencia_em": "2026-12-28"
+    },
+    "indger": {
+      "url": "https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao",
+      "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+      "competencia": "2026-10",
+      "data_geracao": "2026-12-05"
+    },
+    "cache_residencial": {
+      "data_coleta": "2026-12-25"
+    }
+  }
+}
+```
+
+- **200:** one matching CNPJ; `dados` includes the current tariff names, INDGER legal name (nullable), aliases and provenance, and currently usable unambiguous residential slugs. `tarifa_vigente_disponivel` means a current ordinary application tariff exists in the advanced dataset's supported coverage, not that every category is available.
+- **400:** invalid/missing/repeated identifier or unsupported query parameter.
+- **404:** no match in the consulted sources (not a statement that the entity does not exist).
+- **409:** ambiguous alias; `candidatos` contains every matched CNPJ and its evidence, ordered by CNPJ. Retry with a candidate CNPJ. No automatic choice.
+- **503:** advanced tariff snapshot is missing, stale (older than seven days) or has no current rows. Retry after 60 seconds.
+- **Sources:** [ANEEL application tariffs](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) (current records only, from the advanced tariff cache); [ANEEL INDGER commercial data](https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao) (the municipality snapshot's reporting month, including observed short and legal names); and the existing residential cache, when fresh. All joins use the exact CNPJ. The response reports source dates separately and the tariff source headers describe the advanced cache.
+- **Limitations:** no invented aliases or inferred mergers; past names are only those observed in the available INDGER snapshot, not a comprehensive historical register. Generic placeholders such as “Não Informado” are not aliases. A distributor observed by INDGER may lack a current supported tariff. Empty `slugs_legados` means no verified unambiguous current residential slug in a fresh cache; use CNPJ in this resolver, not in legacy slug routes. Legacy endpoints and slug generation remain unchanged. Upstream ODbL data attribution remains in the response.
 
 ## Municipality distributor lookup
 
