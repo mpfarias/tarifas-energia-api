@@ -19,6 +19,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
+- Historical TE/TUSD lookup by distributor CNPJ and validity date
 - Advanced current tariff search by class, subclass, subgroup, modality, distributor, state, time-of-use period and unit
 - Observed electricity distributors by IBGE municipality code
 - Cached electricity tariff information
@@ -45,6 +46,7 @@ The project was developed to simplify electricity tariff data integration and su
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
+| GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Query historical regulated TE/TUSD by date |
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
 | GET | `/distribuidoras/status` | Check API status |
 | GET | `/distribuidoras/bandeira/atual` | Retrieve current tariff flag |
@@ -255,6 +257,69 @@ Example response from the ANEEL capture of 28 December 2026 (values and metadata
 - **Validity:** inclusive start/end date in the Brasília time zone. The endpoint does not serve historical rates. A streamed CSV cache is refreshed at startup and every 24 hours, with a one-minute retry after failure; a previously validated cache can be served for up to 7 calendar days with current-date checks. Tariffs beginning in the following 7 days are retained internally to handle date transitions. The response exposes retrieval and dataset generation dates; `X-Tariff-Source` identifies live CSV (`aneel-csv`) or the versioned startup snapshot (`aneel-snapshot`), and `X-Tariff-Data-Date` identifies its retrieval date. A validated official startup snapshot is usable for at most seven calendar days, with the same per-row validity checks; live data replaces it atomically. During maintenance, run `node scripts/updateAdvancedTariffSnapshot.js` and `npm test` to refresh the snapshot at least weekly after verifying the source and diff. The initial capture is dated 2026-12-28.
 - **Errors:** HTTP 400 for invalid, unknown or repeated parameters; HTTP 200 with an empty `dados` array for no matching results or an out-of-range page; HTTP 503 with `Retry-After` if the separate cache is unavailable or expired. Failed imports do not replace a valid cache. No public request triggers an upstream download.
 - **Compatibility:** existing `/distribuidoras/*` endpoints retain their residential B1 conventional behavior, fields and projection methodology.
+
+## Historical tariff lookup (TE/TUSD)
+
+`GET /tarifas/historico` returns official application tariff records whose validity interval contains the requested date (both boundaries inclusive). Results are joined by the exact 14-digit distributor CNPJ, not by a potentially renamed distributor. Use the identity resolver to obtain a CNPJ when needed.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `cnpj` | Yes | 14 digits (including leading zeros) or standard formatted CNPJ |
+| `data` | Yes | Valid calendar date, ISO YYYY-MM-DD, no future dates (Brasília time) |
+| `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto` | No | Exact official labels, case/accent insensitive |
+| `unidade` | No | R$/kWh (energy) or R$/kW (demand) |
+| `pagina`, `limite` | No | Positive integers: defaults 1 and 50; maximum 10000 and 100 |
+
+Only one value per parameter is accepted. Unknown parameters, invalid CNPJ formats, invalid dates, future dates and invalid pagination return HTTP 400. No current geographic coverage is attached to historical records.
+
+Example: Neoenergia Brasília B1 conventional residential tariff on 1 June 2024:
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=07522669000192&data=2024-06-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional'
+```
+
+Example from the official dataset collected on 28 December 2026:
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.41294,
+      "tusd": 0.35326,
+      "inicio_vigencia": "2023-10-22",
+      "fim_vigencia": "2024-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.276, DE 17 DE OUTUBRO DE 2023"
+    }
+  ],
+  "situacao": "encontrado",
+  "paginacao": {"pagina": 1, "limite": 50, "total": 1, "total_paginas": 1},
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2024-06-01",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **Source:** [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), [data dictionary](https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/2d3478e0-8aa0-4cd4-81a7-5f8967cd8804/download/dd-tarifas-por-distribuidora.pdf), [example homologating resolution 3.276/2023](https://www2.aneel.gov.br/cedoc/reh20233276.pdf). Each record retains its source resolution.
+- **Units and coverage:** same ordinary application tariff filters as the advanced current search; TE and TUSD from R$/MWh are divided by 1,000; R$/kW demand rates are unchanged. Includes negative official tariff components where published; excludes special-detail categories, economic-base rates, generation and unsupported units. Does not calculate final bills, flags, taxes, minimum charges, discounts or eligibility.
+- **Historical coverage:** 90,416 distinct qualifying records across 115 CNPJs in the 28 December 2026 capture. Earliest and latest observed validity are global dataset boundaries, not a guarantee of continuous coverage for any distributor. Records with future end dates can exist, but future query dates are rejected. The dataset's latest published revision is used; the API does not recreate what was known on a past publication date.
+- **Missing and overlapping records:** HTTP 200 with an empty list and `situacao` equal to `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros` when no qualifying data exists; this is not a zero tariff. A page beyond the results is empty with the original total. Exact duplicate records are removed, distinct overlapping records/resolutions are preserved and not arbitrarily selected or added together. Filter and inspect resolution and validity before using any result.
+- **Freshness:** the historical index is built from the same bounded daily official CSV stream used by the advanced current tariff cache. It does not download data per request. Incomplete/invalid or substantially regressed imports are rejected; a previous validated in-memory index is retained for up to seven days. A cold start has no historical disk snapshot: while the initial import is incomplete or the source is unavailable, or when the last complete capture is older than seven days, the historical endpoint returns HTTP 503 with `Retry-After: 60`. Current tariff endpoints retain their separate startup fallback. The existing scheduler retries failed imports.
+- **Headers:** `X-Tariff-Source: aneel-csv` and `X-Tariff-Data-Date` report the actual collection date. No modifications to existing endpoints or tariffs.
 
 ## Example Request
 
