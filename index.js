@@ -1,5 +1,6 @@
 import express from 'express';
 import mcpRoutes from './routes/mcp.routes.js';
+import docsRoutes from './routes/docs.routes.js';
 import municipiosRoutes from './routes/municipios.routes.js';
 import identificadoresRoutes from './routes/identificadores.routes.js';
 import tarifasRoutes from './routes/tarifas.routes.js';
@@ -13,6 +14,7 @@ import { startCacheRefresh } from './services/cacheRefresh.js';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use(docsRoutes);
 app.use('/mcp', mcpRoutes);
 app.use(express.json());
 app.use('/distribuidoras', distribuidorasRoutes);

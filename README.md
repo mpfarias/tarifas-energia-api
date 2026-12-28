@@ -22,6 +22,14 @@ A REST API for accessing Brazilian electricity tariff data, querying electricity
 
 [Endpoints](#api-endpoints) · [Installation](#getting-started) · [Methodology](#tariff-methodology-and-official-sources) · [Tests](#tests) · [License](#license)
 
+## Interactive Swagger / OpenAPI reference
+
+[**Open Swagger UI — try the endpoints**](https://tarifas-energia-api.onrender.com/docs) · [OpenAPI 3.0.3 specification (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
+
+The reference covers 21 existing REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
+
+The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimate and batch lookup calculations. The `/carregar-cache` maintenance route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
+
 ## Quick start
 
 No account or API key is required for public queries. Start with a read-only request:
@@ -96,6 +104,8 @@ The project was developed to simplify electricity tariff data integration and su
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/docs` | Interactive Swagger UI reference |
+| GET | `/openapi.json` | OpenAPI JSON specification |
 | POST | `/mcp` | Read-only MCP Streamable HTTP: six tariff tools |
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |

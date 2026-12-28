@@ -1,0 +1,4456 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Brazilian Electricity Tariffs API | API Brasileira de Tarifas",
+    "version": "1.0.0",
+    "description": "Dados públicos da ANEEL / Official ANEEL public data. Consulte tarifas homologadas TE/TUSD, vigências, bandeiras, distribuidoras e simulações. **Não representa a fatura final** / **Not a final electricity bill**. A API valida os parâmetros; resultados ausentes ou ambíguos não são preços zero. Sem chave de API. Exemplos de respostas capturados em 28/12/2026; listas extensas foram abreviadas. / Response examples captured on 2026-12-28; long lists shortened. MCP is documented separately in the bilingual README.",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/mpfarias/tarifas-energia-api/blob/main/LICENSE"
+    },
+    "contact": {
+      "name": "Marcelo Farias",
+      "url": "https://github.com/mpfarias/tarifas-energia-api"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Same origin / Mesma origem"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Geral / General"
+    },
+    {
+      "name": "Distribuidoras / Distributors"
+    },
+    {
+      "name": "Bandeiras / Flags"
+    },
+    {
+      "name": "Tarifas / Tariffs"
+    },
+    {
+      "name": "Análises / Analysis"
+    },
+    {
+      "name": "Integração IoT / IoT"
+    }
+  ],
+  "externalDocs": {
+    "description": "README / English and Portuguese",
+    "url": "https://github.com/mpfarias/tarifas-energia-api#readme"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Geral / General"
+        ],
+        "summary": "Identificação da API / API identification",
+        "operationId": "getRoot",
+        "responses": {
+          "200": {
+            "description": "Texto de identificação",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "API de Tarifas Elétricas do Brasil"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/status": {
+      "get": {
+        "tags": [
+          "Geral / General"
+        ],
+        "summary": "Status da API / API status",
+        "description": "Indica disponibilidade do processo, não garante disponibilidade de todos os dados.",
+        "operationId": "getStatus",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "versao": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "versao"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "status": "ok",
+                    "versao": "1.0.0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/atualizar/csv-url": {
+      "get": {
+        "tags": [
+          "Geral / General"
+        ],
+        "summary": "URL da fonte CSV / CSV source URL",
+        "description": "Consulta metadados da fonte oficial. Não atualiza o cache. Depende da ANEEL.",
+        "operationId": "getSourceUrl",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        }
+                      },
+                      "required": [
+                        "url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro ao consultar fonte / Upstream error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Tarifas residenciais / Residential tariffs",
+        "description": "Tarifas convencionais B1 vigentes conforme cache residencial.",
+        "operationId": "listResidentialTariffs",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LegacyTariff"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "distribuidora": "Âmbar Roraima",
+                      "slug": "ambar-roraima",
+                      "estado": "RR",
+                      "estados": [
+                        "RR"
+                      ],
+                      "referencia_estados": "2026-10",
+                      "cnpj": "02341470000144",
+                      "tarifa_energia_kwh": 0.34469,
+                      "tarifa_uso_kwh": 0.44478,
+                      "modalidade": "Convencional",
+                      "subgrupo": "B1",
+                      "inicio_vigencia": "2026-01-25",
+                      "fim_vigencia": "2027-01-24"
+                    },
+                    {
+                      "distribuidora": "ENEL RJ",
+                      "slug": "enel-rj",
+                      "estado": null,
+                      "estados": [
+                        "MG",
+                        "RJ"
+                      ],
+                      "referencia_estados": "2026-10",
+                      "cnpj": "33050071000158",
+                      "tarifa_energia_kwh": 0.32938,
+                      "tarifa_uso_kwh": 0.73172,
+                      "modalidade": "Convencional",
+                      "subgrupo": "B1",
+                      "inicio_vigencia": "2026-03-15",
+                      "fim_vigencia": "2027-03-14"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/cache": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Nomes em cache / Cached names",
+        "description": "Lista nomes únicos de distribuidoras no cache residencial.",
+        "operationId": "listDistributorNames",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    "CASTRO-DIS",
+                    "CEA"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/slugs": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Identificadores legados / Legacy slugs",
+        "description": "Lista os slugs disponíveis para consultas e projeções.",
+        "operationId": "listSlugs",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    "ambar-amazonas",
+                    "ambar-roraima"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/selecionaveis": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Distribuidoras selecionáveis / Selectable distributors",
+        "description": "Lista os nomes e slugs do cache residencial.",
+        "operationId": "listSelectable",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "nome": {
+                            "type": "string"
+                          },
+                          "slug": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "nome",
+                          "slug"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "nome": "Âmbar Amazonas",
+                      "slug": "ambar-amazonas"
+                    },
+                    {
+                      "nome": "Âmbar Roraima",
+                      "slug": "ambar-roraima"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/buscar": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Busca por nome / Search by name",
+        "description": "Correspondência parcial sem distinção de maiúsculas/minúsculas; acentos são relevantes.",
+        "operationId": "searchDistributorNames",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LegacyTariff"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "distribuidora": "Neoenergia Brasília",
+                      "slug": "neoenergia-brasilia",
+                      "estado": "DF",
+                      "estados": [
+                        "DF"
+                      ],
+                      "referencia_estados": "2026-10",
+                      "cnpj": "07522669000192",
+                      "tarifa_energia_kwh": 0.38082,
+                      "tarifa_uso_kwh": 0.45347,
+                      "modalidade": "Convencional",
+                      "subgrupo": "B1",
+                      "inicio_vigencia": "2026-10-22",
+                      "fim_vigencia": "2027-10-21"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado / Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "nome",
+            "in": "query",
+            "required": true,
+            "description": "Trecho literal do nome.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "Brasília"
+          }
+        ]
+      }
+    },
+    "/distribuidoras/estado/{uf}": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Distribuidoras por UF / Distributors by state",
+        "description": "Cobertura observada, não delimitação legal da concessão.",
+        "operationId": "listByState",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LegacyTariff"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "distribuidora": "Neoenergia Brasília",
+                      "slug": "neoenergia-brasilia",
+                      "estado": "DF",
+                      "estados": [
+                        "DF"
+                      ],
+                      "referencia_estados": "2026-10",
+                      "cnpj": "07522669000192",
+                      "tarifa_energia_kwh": 0.38082,
+                      "tarifa_uso_kwh": 0.45347,
+                      "modalidade": "Convencional",
+                      "subgrupo": "B1",
+                      "inicio_vigencia": "2026-10-22",
+                      "fim_vigencia": "2027-10-21"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado / Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "path",
+            "required": true,
+            "description": "Sigla da UF.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            },
+            "example": "DF"
+          }
+        ]
+      }
+    },
+    "/distribuidoras/{slug}": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Tarifa residencial por slug / Residential tariff by slug",
+        "description": "Selecione um slug listado em /distribuidoras/slugs.",
+        "operationId": "getResidentialTariff",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "$ref": "#/components/schemas/LegacyTariff"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "distribuidora": "Neoenergia Brasília",
+                    "slug": "neoenergia-brasilia",
+                    "estado": "DF",
+                    "estados": [
+                      "DF"
+                    ],
+                    "referencia_estados": "2026-10",
+                    "cnpj": "07522669000192",
+                    "tarifa_energia_kwh": 0.38082,
+                    "tarifa_uso_kwh": 0.45347,
+                    "modalidade": "Convencional",
+                    "subgrupo": "B1",
+                    "inicio_vigencia": "2026-10-22",
+                    "fim_vigencia": "2027-10-21"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado / Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "Slug exato.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "neoenergia-brasilia"
+          }
+        ]
+      }
+    },
+    "/identificadores/distribuidoras": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Identificar distribuidora / Resolve distributor",
+        "description": "CNPJ, nome oficial ou slug exato normalizado; devolve 409 quando houver múltiplos candidatos.",
+        "operationId": "resolveDistributor",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "$ref": "#/components/schemas/Identity"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/IdentitySource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "cnpj": "07522669000192",
+                    "nomes_tarifarios": [
+                      "Neoenergia Brasília"
+                    ],
+                    "razao_social_indger": "NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.",
+                    "aliases": [
+                      {
+                        "nome": "NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.",
+                        "fontes": [
+                          "indger_razao_social"
+                        ]
+                      },
+                      {
+                        "nome": "Neoenergia Brasília",
+                        "fontes": [
+                          "cache_residencial",
+                          "indger_sigla",
+                          "tarifa_vigente"
+                        ]
+                      },
+                      {
+                        "nome": "neoenergia-brasilia",
+                        "fontes": [
+                          "slug_legado"
+                        ]
+                      }
+                    ],
+                    "slugs_legados": [
+                      "neoenergia-brasilia"
+                    ],
+                    "tarifa_vigente_disponivel": true
+                  },
+                  "fonte": {
+                    "tarifas": {
+                      "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                      "data_coleta": "2026-12-28",
+                      "data_geracao": "2026-12-28",
+                      "vigencia_em": "2026-12-28"
+                    },
+                    "indger": {
+                      "url": "https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao",
+                      "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+                      "competencia": "2026-10",
+                      "data_geracao": "2026-12-05"
+                    },
+                    "cache_residencial": {
+                      "data_coleta": "2026-12-28"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado / Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Identificador ambíguo / Ambiguous identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityConflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "identificador",
+            "in": "query",
+            "required": true,
+            "description": "CNPJ como texto, nome ou slug.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "example": "07522669000192"
+          }
+        ]
+      }
+    },
+    "/municipios/{codigoIbge}/distribuidoras": {
+      "get": {
+        "tags": [
+          "Distribuidoras / Distributors"
+        ],
+        "summary": "Distribuidoras por município / Municipality distributors",
+        "description": "Dados INDGER de unidades consumidoras ativas; cobertura observada.",
+        "operationId": "getMunicipalityDistributors",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "$ref": "#/components/schemas/Municipality"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/MunicipalitySource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "codigo_ibge": "5300108",
+                    "nome": "Brasília",
+                    "uf": "DF",
+                    "distribuidoras": [
+                      {
+                        "cnpj": "07522669000192",
+                        "nome": "Neoenergia Brasília",
+                        "razao_social": "NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.",
+                        "unidades_consumidoras_ativas": 1291304
+                      }
+                    ],
+                    "situacao": "unica_observada"
+                  },
+                  "fonte": {
+                    "aneel": "https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao",
+                    "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+                    "ibge": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado",
+                    "competencia": "2026-10",
+                    "consultado_em": "2026-12-28",
+                    "geracao_aneel": "2026-12-05",
+                    "metodologia": "Unidades consumidoras ativas positivas informadas no INDGER; cobertura observada, não perímetro legal de concessão."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado / Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "codigoIbge",
+            "in": "path",
+            "required": true,
+            "description": "Código IBGE de sete dígitos.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{7}$"
+            },
+            "example": "5300108"
+          }
+        ]
+      }
+    },
+    "/distribuidoras/bandeira/atual": {
+      "get": {
+        "tags": [
+          "Bandeiras / Flags"
+        ],
+        "summary": "Bandeira vigente / Current flag",
+        "description": "Competência mensal no horário de Brasília. Não presume bandeira verde na falta de dados.",
+        "operationId": "getCurrentFlag",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "$ref": "#/components/schemas/Flag"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "mes": "2026-12",
+                    "tipo": "verde",
+                    "valor_adicional_kwh": 0
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distribuidoras/bandeira/historico": {
+      "get": {
+        "tags": [
+          "Bandeiras / Flags"
+        ],
+        "summary": "Histórico de bandeiras / Flag history",
+        "description": "Competências observadas ordenadas por mês; valores adicionais em R$/kWh.",
+        "operationId": "getFlagHistory",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Flag"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "mes": "2015-01",
+                      "tipo": "vermelha",
+                      "valor_adicional_kwh": 0.03,
+                      "patamar": 1
+                    },
+                    {
+                      "mes": "2015-02",
+                      "tipo": "vermelha",
+                      "valor_adicional_kwh": 0.03,
+                      "patamar": 1
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tarifas/filtro": {
+      "get": {
+        "tags": [
+          "Tarifas / Tariffs"
+        ],
+        "summary": "Tarifas vigentes / Current tariffs",
+        "description": "Filtros opcionais, correspondência normalizada; nome de distribuidora parcial. Sem parâmetros repetidos ou desconhecidos.",
+        "operationId": "searchCurrentTariffs",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdvancedTariff"
+                      }
+                    },
+                    "paginacao": {
+                      "$ref": "#/components/schemas/Pagination"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/CurrentSource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "paginacao",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "estados": [
+                        "DF"
+                      ],
+                      "referencia_estados": "2026-10",
+                      "classe": "Residencial",
+                      "subclasse": "Baixa Renda",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional pré-pagamento",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.37932,
+                      "tusd": 0.28299,
+                      "inicio_vigencia": "2026-10-22",
+                      "fim_vigencia": "2027-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.614, DE 22 DE OUTUBRO DE 2026"
+                    }
+                  ],
+                  "paginacao": {
+                    "pagina": 1,
+                    "limite": 1,
+                    "total": 15,
+                    "total_paginas": 15
+                  },
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2026-12-28"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "uf",
+            "in": "query",
+            "required": false,
+            "description": "UF observada.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            },
+            "example": "DF"
+          },
+          {
+            "name": "distribuidora",
+            "in": "query",
+            "required": false,
+            "description": "Nome parcial.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Neoenergia Brasília"
+          },
+          {
+            "name": "classe",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subclasse",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Baixa Renda"
+          },
+          {
+            "name": "subgrupo",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "B1"
+          },
+          {
+            "name": "modalidade",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Convencional pré-pagamento"
+          },
+          {
+            "name": "posto",
+            "in": "query",
+            "required": false,
+            "description": "Posto tarifário observado na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Não se aplica"
+          },
+          {
+            "name": "unidade",
+            "in": "query",
+            "required": false,
+            "description": "Use R$/kWh para energia ou R$/kW para demanda.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "R$/kWh",
+                "R$/kW"
+              ]
+            },
+            "example": "R$/kWh"
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Registros por página (máx. 100).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "example": 1
+          }
+        ]
+      }
+    },
+    "/tarifas/historico": {
+      "get": {
+        "tags": [
+          "Tarifas / Tariffs"
+        ],
+        "summary": "Tarifas por data / Historical tariffs",
+        "description": "Apenas registros cuja vigência inclui a data consultada. Resultado vazio é válido; não é tarifa zero.",
+        "operationId": "getHistoricalTariffs",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Tariff"
+                      }
+                    },
+                    "situacao": {
+                      "type": "string",
+                      "enum": [
+                        "encontrado",
+                        "cnpj_sem_registros",
+                        "sem_vigencia_na_data",
+                        "sem_vigencia_no_intervalo",
+                        "sem_correspondencia_aos_filtros",
+                        "multiplos_registros"
+                      ]
+                    },
+                    "paginacao": {
+                      "$ref": "#/components/schemas/Pagination"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "situacao",
+                    "paginacao",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "classe": "Residencial",
+                      "subclasse": "Residencial",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.39062,
+                      "tusd": 0.35274,
+                      "inicio_vigencia": "2024-10-22",
+                      "fim_vigencia": "2025-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                    }
+                  ],
+                  "situacao": "encontrado",
+                  "paginacao": {
+                    "pagina": 1,
+                    "limite": 1,
+                    "total": 1,
+                    "total_paginas": 1
+                  },
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2025-01-01",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cnpj",
+            "in": "query",
+            "required": true,
+            "description": "CNPJ como texto, preserve os zeros iniciais; aceita máscara padrão.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+            },
+            "example": "07522669000192"
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "classe",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subclasse",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subgrupo",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "B1"
+          },
+          {
+            "name": "modalidade",
+            "in": "query",
+            "required": false,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Convencional"
+          },
+          {
+            "name": "posto",
+            "in": "query",
+            "required": false,
+            "description": "Posto tarifário observado na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Não se aplica"
+          },
+          {
+            "name": "unidade",
+            "in": "query",
+            "required": false,
+            "description": "Use R$/kWh para energia ou R$/kW para demanda.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "R$/kWh",
+                "R$/kW"
+              ]
+            },
+            "example": "R$/kWh"
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Registros por página (máx. 100).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "example": 1
+          }
+        ]
+      }
+    },
+    "/tarifas/evolucao": {
+      "get": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Evolução histórica / Historical evolution",
+        "description": "Todas as seis dimensões da categoria são obrigatórias; intervalos inclusivos, lacunas e sobreposições sem inferências.",
+        "operationId": "getTariffEvolution",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distribuidora": {
+                            "type": "string"
+                          },
+                          "cnpj": {
+                            "type": "string",
+                            "pattern": "^\\d{14}$"
+                          },
+                          "classe": {
+                            "type": "string"
+                          },
+                          "subclasse": {
+                            "type": "string"
+                          },
+                          "subgrupo": {
+                            "type": "string"
+                          },
+                          "modalidade": {
+                            "type": "string"
+                          },
+                          "posto": {
+                            "type": "string"
+                          },
+                          "unidade": {
+                            "type": "string",
+                            "enum": [
+                              "R$/kWh",
+                              "R$/kW"
+                            ]
+                          },
+                          "te": {
+                            "type": "number",
+                            "description": "Tarifa de Energia na unidade informada."
+                          },
+                          "tusd": {
+                            "type": "number",
+                            "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                          },
+                          "inicio_vigencia": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "fim_vigencia": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "resolucao": {
+                            "type": "string"
+                          },
+                          "inicio_intervalo": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "fim_intervalo": {
+                            "type": "string",
+                            "format": "date"
+                          }
+                        },
+                        "required": [
+                          "distribuidora",
+                          "cnpj",
+                          "classe",
+                          "subclasse",
+                          "subgrupo",
+                          "modalidade",
+                          "posto",
+                          "unidade",
+                          "te",
+                          "tusd",
+                          "inicio_vigencia",
+                          "fim_vigencia",
+                          "resolucao",
+                          "inicio_intervalo",
+                          "fim_intervalo"
+                        ]
+                      }
+                    },
+                    "situacao": {
+                      "type": "string",
+                      "enum": [
+                        "encontrado",
+                        "cnpj_sem_registros",
+                        "sem_vigencia_na_data",
+                        "sem_vigencia_no_intervalo",
+                        "sem_correspondencia_aos_filtros",
+                        "multiplos_registros"
+                      ]
+                    },
+                    "intervalo": {
+                      "type": "object",
+                      "properties": {
+                        "data_inicio": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "data_fim": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "data_inicio",
+                        "data_fim"
+                      ]
+                    },
+                    "cobertura": {
+                      "type": "object",
+                      "properties": {
+                        "dias_solicitados": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "dias_sem_registro": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "dias_com_um_registro": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "dias_com_multiplos_registros": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "lacunas": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "inicio": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "fim": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "inicio",
+                              "fim"
+                            ]
+                          }
+                        },
+                        "sobreposicoes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "inicio": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "fim": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "inicio",
+                              "fim"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "dias_solicitados",
+                        "dias_sem_registro",
+                        "dias_com_um_registro",
+                        "dias_com_multiplos_registros",
+                        "lacunas",
+                        "sobreposicoes"
+                      ]
+                    },
+                    "paginacao": {
+                      "$ref": "#/components/schemas/Pagination"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSourceRange"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "situacao",
+                    "intervalo",
+                    "cobertura",
+                    "paginacao",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "classe": "Residencial",
+                      "subclasse": "Residencial",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.39062,
+                      "tusd": 0.35274,
+                      "inicio_vigencia": "2024-10-22",
+                      "fim_vigencia": "2025-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024",
+                      "inicio_intervalo": "2024-10-22",
+                      "fim_intervalo": "2025-10-21"
+                    }
+                  ],
+                  "situacao": "encontrado",
+                  "intervalo": {
+                    "data_inicio": "2024-10-22",
+                    "data_fim": "2025-10-21"
+                  },
+                  "cobertura": {
+                    "dias_solicitados": 365,
+                    "dias_sem_registro": 0,
+                    "dias_com_um_registro": 365,
+                    "dias_com_multiplos_registros": 0,
+                    "lacunas": [],
+                    "sobreposicoes": []
+                  },
+                  "paginacao": {
+                    "pagina": 1,
+                    "limite": 50,
+                    "total": 1,
+                    "total_paginas": 1
+                  },
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cnpj",
+            "in": "query",
+            "required": true,
+            "description": "CNPJ como texto, preserve os zeros iniciais; aceita máscara padrão.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+            },
+            "example": "07522669000192"
+          },
+          {
+            "name": "data_inicio",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-10-22"
+          },
+          {
+            "name": "data_fim",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-10-21"
+          },
+          {
+            "name": "classe",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subclasse",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subgrupo",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "B1"
+          },
+          {
+            "name": "modalidade",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Convencional"
+          },
+          {
+            "name": "posto",
+            "in": "query",
+            "required": true,
+            "description": "Posto tarifário observado na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Não se aplica"
+          },
+          {
+            "name": "unidade",
+            "in": "query",
+            "required": true,
+            "description": "Use R$/kWh para energia ou R$/kW para demanda.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "R$/kWh",
+                "R$/kW"
+              ]
+            },
+            "example": "R$/kWh"
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Registros por página (máx. 100).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "example": 1
+          }
+        ]
+      }
+    },
+    "/tarifas/comparacao": {
+      "get": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Comparação tarifária / Distributor comparison",
+        "description": "2 a 10 CNPJs distintos, separados por vírgula; mesma data, categoria e unidade. Valores ausentes/ambíguos são null.",
+        "operationId": "compareDistributors",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ComparisonRow"
+                      }
+                    },
+                    "comparacao_completa": {
+                      "type": "boolean"
+                    },
+                    "resumo": {
+                      "$ref": "#/components/schemas/LookupSummary"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "comparacao_completa",
+                    "resumo",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "cnpj": "07522669000192",
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Neoenergia Brasília",
+                        "cnpj": "07522669000192",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Convencional",
+                        "posto": "Não se aplica",
+                        "unidade": "R$/kWh",
+                        "te": 0.39062,
+                        "tusd": 0.35274,
+                        "inicio_vigencia": "2024-10-22",
+                        "fim_vigencia": "2025-10-21",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                      },
+                      "te_tusd": 0.74336
+                    },
+                    {
+                      "cnpj": "02341470000144",
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Âmbar Roraima",
+                        "cnpj": "02341470000144",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Convencional",
+                        "posto": "Não se aplica",
+                        "unidade": "R$/kWh",
+                        "te": 0.3202,
+                        "tusd": 0.34041,
+                        "inicio_vigencia": "2024-01-25",
+                        "fim_vigencia": "2025-01-24",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.309, DE 23 DE JANEIRO DE 2024"
+                      },
+                      "te_tusd": 0.66061
+                    }
+                  ],
+                  "comparacao_completa": true,
+                  "resumo": {
+                    "solicitadas": 2,
+                    "com_tarifa_unica": 2,
+                    "sem_registro": 0,
+                    "ambiguas": 0
+                  },
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2025-01-01",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cnpjs",
+            "in": "query",
+            "required": true,
+            "description": "Lista de CNPJs separados por vírgula; não é array JSON.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "example": "07522669000192,02341470000144"
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "classe",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subclasse",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subgrupo",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "B1"
+          },
+          {
+            "name": "modalidade",
+            "in": "query",
+            "required": true,
+            "description": "Correspondência exata normalizada na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Convencional"
+          },
+          {
+            "name": "posto",
+            "in": "query",
+            "required": true,
+            "description": "Posto tarifário observado na fonte.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Não se aplica"
+          },
+          {
+            "name": "unidade",
+            "in": "query",
+            "required": true,
+            "description": "Use R$/kWh para energia ou R$/kW para demanda.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "R$/kWh",
+                "R$/kW"
+              ]
+            },
+            "example": "R$/kWh"
+          }
+        ]
+      }
+    },
+    "/tarifas/simulacao/branca": {
+      "get": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Simulação de tarifa branca / White tariff simulation",
+        "description": "Compare TE + TUSD no mesmo consumo e data. Sem bandeiras, tributos, demais cobranças ou inferência de elegibilidade.",
+        "operationId": "simulateWhiteTariff",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "simulacao_completa": {
+                      "type": "boolean"
+                    },
+                    "consumo_total_kwh": {
+                      "type": "number"
+                    },
+                    "postos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "posto": {
+                            "type": "string",
+                            "enum": [
+                              "ponta",
+                              "intermediario",
+                              "fora_ponta"
+                            ]
+                          },
+                          "consumo_kwh": {
+                            "type": "number"
+                          },
+                          "situacao": {
+                            "type": "string",
+                            "enum": [
+                              "encontrado",
+                              "cnpj_sem_registros",
+                              "sem_vigencia_na_data",
+                              "sem_vigencia_no_intervalo",
+                              "sem_correspondencia_aos_filtros",
+                              "multiplos_registros"
+                            ]
+                          },
+                          "registros_correspondentes": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "tarifa": {
+                            "type": "object",
+                            "properties": {
+                              "distribuidora": {
+                                "type": "string"
+                              },
+                              "cnpj": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              },
+                              "classe": {
+                                "type": "string"
+                              },
+                              "subclasse": {
+                                "type": "string"
+                              },
+                              "subgrupo": {
+                                "type": "string"
+                              },
+                              "modalidade": {
+                                "type": "string"
+                              },
+                              "posto": {
+                                "type": "string"
+                              },
+                              "unidade": {
+                                "type": "string",
+                                "enum": [
+                                  "R$/kWh",
+                                  "R$/kW"
+                                ]
+                              },
+                              "te": {
+                                "type": "number",
+                                "description": "Tarifa de Energia na unidade informada."
+                              },
+                              "tusd": {
+                                "type": "number",
+                                "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                              },
+                              "inicio_vigencia": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "fim_vigencia": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "resolucao": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "distribuidora",
+                              "cnpj",
+                              "classe",
+                              "subclasse",
+                              "subgrupo",
+                              "modalidade",
+                              "posto",
+                              "unidade",
+                              "te",
+                              "tusd",
+                              "inicio_vigencia",
+                              "fim_vigencia",
+                              "resolucao"
+                            ],
+                            "nullable": true
+                          },
+                          "te_tusd": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "posto",
+                          "consumo_kwh",
+                          "situacao",
+                          "registros_correspondentes",
+                          "tarifa",
+                          "te_tusd"
+                        ]
+                      }
+                    },
+                    "tarifa_convencional": {
+                      "type": "object",
+                      "properties": {
+                        "situacao": {
+                          "type": "string",
+                          "enum": [
+                            "encontrado",
+                            "cnpj_sem_registros",
+                            "sem_vigencia_na_data",
+                            "sem_vigencia_no_intervalo",
+                            "sem_correspondencia_aos_filtros",
+                            "multiplos_registros"
+                          ]
+                        },
+                        "registros_correspondentes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "tarifa": {
+                          "type": "object",
+                          "properties": {
+                            "distribuidora": {
+                              "type": "string"
+                            },
+                            "cnpj": {
+                              "type": "string",
+                              "pattern": "^\\d{14}$"
+                            },
+                            "classe": {
+                              "type": "string"
+                            },
+                            "subclasse": {
+                              "type": "string"
+                            },
+                            "subgrupo": {
+                              "type": "string"
+                            },
+                            "modalidade": {
+                              "type": "string"
+                            },
+                            "posto": {
+                              "type": "string"
+                            },
+                            "unidade": {
+                              "type": "string",
+                              "enum": [
+                                "R$/kWh",
+                                "R$/kW"
+                              ]
+                            },
+                            "te": {
+                              "type": "number",
+                              "description": "Tarifa de Energia na unidade informada."
+                            },
+                            "tusd": {
+                              "type": "number",
+                              "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                            },
+                            "inicio_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "fim_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "resolucao": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "distribuidora",
+                            "cnpj",
+                            "classe",
+                            "subclasse",
+                            "subgrupo",
+                            "modalidade",
+                            "posto",
+                            "unidade",
+                            "te",
+                            "tusd",
+                            "inicio_vigencia",
+                            "fim_vigencia",
+                            "resolucao"
+                          ],
+                          "nullable": true
+                        },
+                        "te_tusd": {
+                          "type": "number",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "situacao",
+                        "registros_correspondentes",
+                        "tarifa",
+                        "te_tusd"
+                      ]
+                    },
+                    "valores_estimados": {
+                      "type": "object",
+                      "properties": {
+                        "branca": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "convencional": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "diferenca_convencional_menos_branca": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "moeda": {
+                          "type": "string",
+                          "enum": [
+                            "BRL"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "branca",
+                        "convencional",
+                        "diferenca_convencional_menos_branca",
+                        "moeda"
+                      ]
+                    },
+                    "metodologia": {
+                      "type": "string"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "simulacao_completa",
+                    "consumo_total_kwh",
+                    "postos",
+                    "tarifa_convencional",
+                    "valores_estimados",
+                    "metodologia",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "simulacao_completa": true,
+                  "consumo_total_kwh": 300,
+                  "postos": [
+                    {
+                      "posto": "ponta",
+                      "consumo_kwh": 30,
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Neoenergia Brasília",
+                        "cnpj": "07522669000192",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Branca",
+                        "posto": "Ponta",
+                        "unidade": "R$/kWh",
+                        "te": 0.60708,
+                        "tusd": 0.65422,
+                        "inicio_vigencia": "2024-10-22",
+                        "fim_vigencia": "2025-10-21",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                      },
+                      "te_tusd": 1.2613
+                    },
+                    {
+                      "posto": "intermediario",
+                      "consumo_kwh": 30,
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Neoenergia Brasília",
+                        "cnpj": "07522669000192",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Branca",
+                        "posto": "Intermediário",
+                        "unidade": "R$/kWh",
+                        "te": 0.37094,
+                        "tusd": 0.46269,
+                        "inicio_vigencia": "2024-10-22",
+                        "fim_vigencia": "2025-10-21",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                      },
+                      "te_tusd": 0.83363
+                    },
+                    {
+                      "posto": "fora_ponta",
+                      "consumo_kwh": 240,
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Neoenergia Brasília",
+                        "cnpj": "07522669000192",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Branca",
+                        "posto": "Fora ponta",
+                        "unidade": "R$/kWh",
+                        "te": 0.37094,
+                        "tusd": 0.27116,
+                        "inicio_vigencia": "2024-10-22",
+                        "fim_vigencia": "2025-10-21",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                      },
+                      "te_tusd": 0.6421
+                    }
+                  ],
+                  "tarifa_convencional": {
+                    "situacao": "encontrado",
+                    "registros_correspondentes": 1,
+                    "tarifa": {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "classe": "Residencial",
+                      "subclasse": "Residencial",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.39062,
+                      "tusd": 0.35274,
+                      "inicio_vigencia": "2024-10-22",
+                      "fim_vigencia": "2025-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                    },
+                    "te_tusd": 0.74336
+                  },
+                  "valores_estimados": {
+                    "branca": 216.95,
+                    "convencional": 223.01,
+                    "diferenca_convencional_menos_branca": 6.06,
+                    "moeda": "BRL"
+                  },
+                  "metodologia": "Consumo por posto × (TE + TUSD); convencional sobre o mesmo consumo total. Sem tributos, bandeiras ou demais cobranças.",
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2025-01-01",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cnpj",
+            "in": "query",
+            "required": true,
+            "description": "CNPJ como texto, preserve os zeros iniciais; aceita máscara padrão.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+            },
+            "example": "07522669000192"
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "classe",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subclasse",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "example": "Residencial"
+          },
+          {
+            "name": "subgrupo",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "B1",
+                "B2",
+                "B3"
+              ]
+            },
+            "example": "B1"
+          },
+          {
+            "name": "ponta_kwh",
+            "in": "query",
+            "required": true,
+            "description": "0 a 1000000 kWh, até três casas decimais; consumo total deve ser positivo.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,7}(\\.\\d{1,3})?$"
+            },
+            "example": "30"
+          },
+          {
+            "name": "intermediario_kwh",
+            "in": "query",
+            "required": true,
+            "description": "0 a 1000000 kWh, até três casas decimais; consumo total deve ser positivo.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,7}(\\.\\d{1,3})?$"
+            },
+            "example": "30"
+          },
+          {
+            "name": "fora_ponta_kwh",
+            "in": "query",
+            "required": true,
+            "description": "0 a 1000000 kWh, até três casas decimais; consumo total deve ser positivo.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,7}(\\.\\d{1,3})?$"
+            },
+            "example": "240"
+          }
+        ]
+      }
+    },
+    "/distribuidoras/projecao": {
+      "post": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Projeção de consumo / Residential cost estimate",
+        "description": "Leitura e cálculo sem gravação. TE + TUSD + bandeira vigente; sem impostos ou outras cobranças da fatura.",
+        "operationId": "estimateResidentialCost",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "distribuidora": {
+                          "type": "string"
+                        },
+                        "consumo_kwh": {
+                          "type": "number"
+                        },
+                        "bandeira": {
+                          "type": "string"
+                        },
+                        "adicional_bandeira": {
+                          "type": "number"
+                        },
+                        "tarifa_kwh": {
+                          "type": "number"
+                        },
+                        "tarifa_energia_kwh": {
+                          "type": "number"
+                        },
+                        "tarifa_uso_kwh": {
+                          "type": "number"
+                        },
+                        "valor_estimado": {
+                          "type": "number"
+                        },
+                        "metodologia": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "distribuidora",
+                        "consumo_kwh",
+                        "bandeira",
+                        "adicional_bandeira",
+                        "tarifa_kwh",
+                        "tarifa_energia_kwh",
+                        "tarifa_uso_kwh",
+                        "valor_estimado",
+                        "metodologia"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": {
+                    "distribuidora": "Neoenergia Brasília",
+                    "consumo_kwh": 100,
+                    "bandeira": "verde",
+                    "adicional_bandeira": 0,
+                    "tarifa_kwh": 0.83429,
+                    "tarifa_energia_kwh": 0.38082,
+                    "tarifa_uso_kwh": 0.45347,
+                    "valor_estimado": 83.43,
+                    "metodologia": "TE + TUSD + bandeira sobre consumo informado; sem tributos, iluminação pública ou custo mínimo de disponibilidade."
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado / Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectionRequest"
+              },
+              "example": {
+                "consumo_kwh": 100,
+                "distribuidora_slug": "neoenergia-brasilia"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tarifas/lote": {
+      "post": {
+        "tags": [
+          "Integração IoT / IoT"
+        ],
+        "summary": "Consulta tarifária em lote / Batch tariff lookup",
+        "description": "1–20 consultas exatas no corpo JSON; IDs únicos. Sem gravação, sem parâmetros de URL. Resultados ausentes ou ambíguos têm tarifa null.",
+        "operationId": "batchTariffLookup",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "dados": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "data": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "cnpj": {
+                            "type": "string",
+                            "pattern": "^\\d{14}$"
+                          },
+                          "situacao": {
+                            "type": "string",
+                            "enum": [
+                              "encontrado",
+                              "cnpj_sem_registros",
+                              "sem_vigencia_na_data",
+                              "sem_vigencia_no_intervalo",
+                              "sem_correspondencia_aos_filtros",
+                              "multiplos_registros"
+                            ]
+                          },
+                          "registros_correspondentes": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "tarifa": {
+                            "type": "object",
+                            "properties": {
+                              "distribuidora": {
+                                "type": "string"
+                              },
+                              "cnpj": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              },
+                              "classe": {
+                                "type": "string"
+                              },
+                              "subclasse": {
+                                "type": "string"
+                              },
+                              "subgrupo": {
+                                "type": "string"
+                              },
+                              "modalidade": {
+                                "type": "string"
+                              },
+                              "posto": {
+                                "type": "string"
+                              },
+                              "unidade": {
+                                "type": "string",
+                                "enum": [
+                                  "R$/kWh",
+                                  "R$/kW"
+                                ]
+                              },
+                              "te": {
+                                "type": "number",
+                                "description": "Tarifa de Energia na unidade informada."
+                              },
+                              "tusd": {
+                                "type": "number",
+                                "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                              },
+                              "inicio_vigencia": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "fim_vigencia": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "resolucao": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "distribuidora",
+                              "cnpj",
+                              "classe",
+                              "subclasse",
+                              "subgrupo",
+                              "modalidade",
+                              "posto",
+                              "unidade",
+                              "te",
+                              "tusd",
+                              "inicio_vigencia",
+                              "fim_vigencia",
+                              "resolucao"
+                            ],
+                            "nullable": true
+                          },
+                          "te_tusd": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "data",
+                          "cnpj",
+                          "situacao",
+                          "registros_correspondentes",
+                          "tarifa",
+                          "te_tusd"
+                        ]
+                      }
+                    },
+                    "lote_completo": {
+                      "type": "boolean"
+                    },
+                    "resumo": {
+                      "$ref": "#/components/schemas/LookupSummary"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSourceRange"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "dados",
+                    "lote_completo",
+                    "resumo",
+                    "fonte"
+                  ]
+                },
+                "example": {
+                  "sucesso": true,
+                  "dados": [
+                    {
+                      "id": "meter-df",
+                      "cnpj": "07522669000192",
+                      "data": "2025-01-01",
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Neoenergia Brasília",
+                        "cnpj": "07522669000192",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Convencional",
+                        "posto": "Não se aplica",
+                        "unidade": "R$/kWh",
+                        "te": 0.39062,
+                        "tusd": 0.35274,
+                        "inicio_vigencia": "2024-10-22",
+                        "fim_vigencia": "2025-10-21",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                      },
+                      "te_tusd": 0.74336
+                    },
+                    {
+                      "id": "meter-rr",
+                      "cnpj": "02341470000144",
+                      "data": "2025-01-01",
+                      "situacao": "encontrado",
+                      "registros_correspondentes": 1,
+                      "tarifa": {
+                        "distribuidora": "Âmbar Roraima",
+                        "cnpj": "02341470000144",
+                        "classe": "Residencial",
+                        "subclasse": "Residencial",
+                        "subgrupo": "B1",
+                        "modalidade": "Convencional",
+                        "posto": "Não se aplica",
+                        "unidade": "R$/kWh",
+                        "te": 0.3202,
+                        "tusd": 0.34041,
+                        "inicio_vigencia": "2024-01-25",
+                        "fim_vigencia": "2025-01-24",
+                        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.309, DE 23 DE JANEIRO DE 2024"
+                      },
+                      "te_tusd": 0.66061
+                    }
+                  ],
+                  "lote_completo": true,
+                  "resumo": {
+                    "solicitadas": 2,
+                    "com_tarifa_unica": 2,
+                    "sem_registro": 0,
+                    "ambiguas": 0
+                  },
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type não suportado / Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchRequest"
+              },
+              "example": {
+                "consultas": [
+                  {
+                    "id": "meter-df",
+                    "cnpj": "07522669000192",
+                    "data": "2025-01-01",
+                    "classe": "Residencial",
+                    "subclasse": "Residencial",
+                    "subgrupo": "B1",
+                    "modalidade": "Convencional",
+                    "posto": "Não se aplica",
+                    "unidade": "R$/kWh"
+                  },
+                  {
+                    "id": "meter-rr",
+                    "cnpj": "02341470000144",
+                    "data": "2025-01-01",
+                    "classe": "Residencial",
+                    "subclasse": "Residencial",
+                    "subgrupo": "B1",
+                    "modalidade": "Convencional",
+                    "posto": "Não se aplica",
+                    "unidade": "R$/kWh"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Tariff": {
+        "type": "object",
+        "properties": {
+          "distribuidora": {
+            "type": "string"
+          },
+          "cnpj": {
+            "type": "string",
+            "pattern": "^\\d{14}$"
+          },
+          "classe": {
+            "type": "string"
+          },
+          "subclasse": {
+            "type": "string"
+          },
+          "subgrupo": {
+            "type": "string"
+          },
+          "modalidade": {
+            "type": "string"
+          },
+          "posto": {
+            "type": "string"
+          },
+          "unidade": {
+            "type": "string",
+            "enum": [
+              "R$/kWh",
+              "R$/kW"
+            ]
+          },
+          "te": {
+            "type": "number",
+            "description": "Tarifa de Energia na unidade informada."
+          },
+          "tusd": {
+            "type": "number",
+            "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+          },
+          "inicio_vigencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "fim_vigencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "resolucao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "distribuidora",
+          "cnpj",
+          "classe",
+          "subclasse",
+          "subgrupo",
+          "modalidade",
+          "posto",
+          "unidade",
+          "te",
+          "tusd",
+          "inicio_vigencia",
+          "fim_vigencia",
+          "resolucao"
+        ]
+      },
+      "AdvancedTariff": {
+        "type": "object",
+        "properties": {
+          "distribuidora": {
+            "type": "string"
+          },
+          "cnpj": {
+            "type": "string",
+            "pattern": "^\\d{14}$"
+          },
+          "classe": {
+            "type": "string"
+          },
+          "subclasse": {
+            "type": "string"
+          },
+          "subgrupo": {
+            "type": "string"
+          },
+          "modalidade": {
+            "type": "string"
+          },
+          "posto": {
+            "type": "string"
+          },
+          "unidade": {
+            "type": "string",
+            "enum": [
+              "R$/kWh",
+              "R$/kW"
+            ]
+          },
+          "te": {
+            "type": "number",
+            "description": "Tarifa de Energia na unidade informada."
+          },
+          "tusd": {
+            "type": "number",
+            "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+          },
+          "inicio_vigencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "fim_vigencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "resolucao": {
+            "type": "string"
+          },
+          "estados": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "referencia_estados": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "nullable": true
+          }
+        },
+        "required": [
+          "distribuidora",
+          "cnpj",
+          "classe",
+          "subclasse",
+          "subgrupo",
+          "modalidade",
+          "posto",
+          "unidade",
+          "te",
+          "tusd",
+          "inicio_vigencia",
+          "fim_vigencia",
+          "resolucao",
+          "estados",
+          "referencia_estados"
+        ]
+      },
+      "LegacyTariff": {
+        "type": "object",
+        "properties": {
+          "distribuidora": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "nullable": true
+          },
+          "estados": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "referencia_estados": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "nullable": true
+          },
+          "cnpj": {
+            "type": "string",
+            "pattern": "^\\d{14}$"
+          },
+          "tarifa_energia_kwh": {
+            "type": "number"
+          },
+          "tarifa_uso_kwh": {
+            "type": "number"
+          },
+          "modalidade": {
+            "type": "string"
+          },
+          "subgrupo": {
+            "type": "string"
+          },
+          "inicio_vigencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "fim_vigencia": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "distribuidora",
+          "slug",
+          "estado",
+          "estados",
+          "referencia_estados",
+          "cnpj",
+          "tarifa_energia_kwh",
+          "tarifa_uso_kwh",
+          "modalidade",
+          "subgrupo",
+          "inicio_vigencia",
+          "fim_vigencia"
+        ]
+      },
+      "Flag": {
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "verde",
+              "amarela",
+              "vermelha",
+              "escassez_hidrica"
+            ]
+          },
+          "valor_adicional_kwh": {
+            "type": "number",
+            "minimum": 0
+          },
+          "patamar": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          }
+        },
+        "required": [
+          "mes",
+          "tipo",
+          "valor_adicional_kwh"
+        ]
+      },
+      "CurrentSource": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "data_coleta": {
+            "type": "string",
+            "format": "date"
+          },
+          "data_geracao": {
+            "type": "string",
+            "format": "date"
+          },
+          "vigencia_em": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "url",
+          "data_coleta",
+          "data_geracao",
+          "vigencia_em"
+        ]
+      },
+      "HistoricalSource": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "data_coleta": {
+            "type": "string",
+            "format": "date"
+          },
+          "data_geracao": {
+            "type": "string",
+            "format": "date"
+          },
+          "primeira_vigencia_observada": {
+            "type": "string",
+            "format": "date"
+          },
+          "ultima_vigencia_observada": {
+            "type": "string",
+            "format": "date"
+          },
+          "registros_historicos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "vigencia_em": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "url",
+          "data_coleta",
+          "data_geracao",
+          "primeira_vigencia_observada",
+          "ultima_vigencia_observada",
+          "registros_historicos",
+          "vigencia_em"
+        ]
+      },
+      "HistoricalSourceRange": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "data_coleta": {
+            "type": "string",
+            "format": "date"
+          },
+          "data_geracao": {
+            "type": "string",
+            "format": "date"
+          },
+          "primeira_vigencia_observada": {
+            "type": "string",
+            "format": "date"
+          },
+          "ultima_vigencia_observada": {
+            "type": "string",
+            "format": "date"
+          },
+          "registros_historicos": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "url",
+          "data_coleta",
+          "data_geracao",
+          "primeira_vigencia_observada",
+          "ultima_vigencia_observada",
+          "registros_historicos"
+        ]
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "pagina": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limite": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_paginas": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "pagina",
+          "limite",
+          "total",
+          "total_paginas"
+        ]
+      },
+      "ComparisonRow": {
+        "type": "object",
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "pattern": "^\\d{14}$"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "encontrado",
+              "cnpj_sem_registros",
+              "sem_vigencia_na_data",
+              "sem_vigencia_no_intervalo",
+              "sem_correspondencia_aos_filtros",
+              "multiplos_registros"
+            ]
+          },
+          "registros_correspondentes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tarifa": {
+            "type": "object",
+            "properties": {
+              "distribuidora": {
+                "type": "string"
+              },
+              "cnpj": {
+                "type": "string",
+                "pattern": "^\\d{14}$"
+              },
+              "classe": {
+                "type": "string"
+              },
+              "subclasse": {
+                "type": "string"
+              },
+              "subgrupo": {
+                "type": "string"
+              },
+              "modalidade": {
+                "type": "string"
+              },
+              "posto": {
+                "type": "string"
+              },
+              "unidade": {
+                "type": "string",
+                "enum": [
+                  "R$/kWh",
+                  "R$/kW"
+                ]
+              },
+              "te": {
+                "type": "number",
+                "description": "Tarifa de Energia na unidade informada."
+              },
+              "tusd": {
+                "type": "number",
+                "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+              },
+              "inicio_vigencia": {
+                "type": "string",
+                "format": "date"
+              },
+              "fim_vigencia": {
+                "type": "string",
+                "format": "date"
+              },
+              "resolucao": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "distribuidora",
+              "cnpj",
+              "classe",
+              "subclasse",
+              "subgrupo",
+              "modalidade",
+              "posto",
+              "unidade",
+              "te",
+              "tusd",
+              "inicio_vigencia",
+              "fim_vigencia",
+              "resolucao"
+            ],
+            "nullable": true
+          },
+          "te_tusd": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "cnpj",
+          "situacao",
+          "registros_correspondentes",
+          "tarifa",
+          "te_tusd"
+        ]
+      },
+      "LookupSummary": {
+        "type": "object",
+        "properties": {
+          "solicitadas": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "com_tarifa_unica": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sem_registro": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ambiguas": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "solicitadas",
+          "com_tarifa_unica",
+          "sem_registro",
+          "ambiguas"
+        ]
+      },
+      "Identity": {
+        "type": "object",
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "pattern": "^\\d{14}$"
+          },
+          "nomes_tarifarios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "razao_social_indger": {
+            "type": "string",
+            "nullable": true
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nome": {
+                  "type": "string"
+                },
+                "fontes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "nome",
+                "fontes"
+              ]
+            }
+          },
+          "slugs_legados": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tarifa_vigente_disponivel": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cnpj",
+          "nomes_tarifarios",
+          "razao_social_indger",
+          "aliases",
+          "slugs_legados",
+          "tarifa_vigente_disponivel"
+        ]
+      },
+      "IdentitySource": {
+        "type": "object",
+        "properties": {
+          "tarifas": {
+            "$ref": "#/components/schemas/CurrentSource"
+          },
+          "indger": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "recurso": {
+                "type": "string"
+              },
+              "competencia": {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              },
+              "data_geracao": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "url",
+              "recurso",
+              "competencia",
+              "data_geracao"
+            ]
+          },
+          "cache_residencial": {
+            "type": "object",
+            "properties": {
+              "data_coleta": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": [
+              "data_coleta"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "tarifas",
+          "indger",
+          "cache_residencial"
+        ]
+      },
+      "Municipality": {
+        "type": "object",
+        "properties": {
+          "codigo_ibge": {
+            "type": "string",
+            "pattern": "^\\d{7}$"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "uf": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "distribuidoras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cnpj": {
+                  "type": "string",
+                  "pattern": "^\\d{14}$"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "razao_social": {
+                  "type": "string"
+                },
+                "unidades_consumidoras_ativas": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "cnpj",
+                "nome",
+                "razao_social",
+                "unidades_consumidoras_ativas"
+              ]
+            }
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "sem_registros",
+              "unica_observada",
+              "multiplas_observadas"
+            ]
+          }
+        },
+        "required": [
+          "codigo_ibge",
+          "nome",
+          "uf",
+          "distribuidoras",
+          "situacao"
+        ]
+      },
+      "MunicipalitySource": {
+        "type": "object",
+        "properties": {
+          "aneel": {
+            "type": "string",
+            "format": "uri"
+          },
+          "recurso": {
+            "type": "string"
+          },
+          "ibge": {
+            "type": "string",
+            "format": "uri"
+          },
+          "competencia": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "consultado_em": {
+            "type": "string",
+            "format": "date"
+          },
+          "geracao_aneel": {
+            "type": "string",
+            "format": "date"
+          },
+          "metodologia": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "aneel",
+          "recurso",
+          "ibge",
+          "competencia",
+          "consultado_em",
+          "geracao_aneel",
+          "metodologia"
+        ]
+      },
+      "ProjectionRequest": {
+        "type": "object",
+        "properties": {
+          "consumo_kwh": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "distribuidora_slug": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "consumo_kwh",
+          "distribuidora_slug"
+        ]
+      },
+      "BatchRequest": {
+        "type": "object",
+        "properties": {
+          "consultas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+                },
+                "cnpj": {
+                  "type": "string",
+                  "pattern": "^(\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+                },
+                "data": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "classe": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "subclasse": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "subgrupo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "modalidade": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "posto": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "unidade": {
+                  "type": "string",
+                  "enum": [
+                    "R$/kWh",
+                    "R$/kW"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "cnpj",
+                "data",
+                "classe",
+                "subclasse",
+                "subgrupo",
+                "modalidade",
+                "posto",
+                "unidade"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "consultas"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "sucesso": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "erro": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sucesso",
+          "erro"
+        ],
+        "additionalProperties": true
+      },
+      "IdentityConflict": {
+        "type": "object",
+        "properties": {
+          "sucesso": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "erro": {
+            "type": "string"
+          },
+          "candidatos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Identity"
+            }
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/IdentitySource"
+          }
+        },
+        "required": [
+          "sucesso",
+          "erro",
+          "candidatos",
+          "fonte"
+        ]
+      }
+    }
+  }
+}
