@@ -20,6 +20,7 @@ The project was developed to simplify electricity tariff data integration and su
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
 - Advanced current tariff search by class, subclass, subgroup, modality, distributor, state, time-of-use period and unit
+- Observed electricity distributors by IBGE municipality code
 - Cached electricity tariff information
 - Current tariff flag information
 - Distributor lookup using unique identifiers
@@ -42,6 +43,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
 | GET | `/distribuidoras/status` | Check API status |
 | GET | `/distribuidoras/bandeira/atual` | Retrieve current tariff flag |
@@ -52,6 +54,60 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/distribuidoras/estado/:uf` | Filter distributors by state |
 | GET | `/distribuidoras/:slug` | Retrieve a specific distributor |
 | POST | `/distribuidoras/projecao` | Estimate energy consumption costs |
+
+## Municipality distributor lookup
+
+`GET /municipios/:codigoIbge/distribuidoras` returns distributors with positive active consumer-unit counts reported for the requested municipality in ANEEL INDGER commercial data. The path parameter must be a seven-digit IBGE municipality code, with no query parameters required. The municipality name and state come directly from IBGE; distributor names, CNPJs and counts come from ANEEL. No fuzzy name matching or inferred coverage is used.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras'
+```
+
+Example response from the initial published snapshot:
+
+```json
+{
+  "sucesso": true,
+  "dados": {
+    "codigo_ibge": "5300108",
+    "nome": "Brasília",
+    "uf": "DF",
+    "distribuidoras": [{
+      "cnpj": "07522669000192",
+      "nome": "Neoenergia Brasília",
+      "razao_social": "NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.",
+      "unidades_consumidoras_ativas": 1291304
+    }],
+    "situacao": "unica_observada"
+  },
+  "fonte": {
+    "aneel": "https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao",
+    "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+    "ibge": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado",
+    "competencia": "2026-10",
+    "consultado_em": "2026-12-28",
+    "geracao_aneel": "2026-12-05",
+    "metodologia": "Unidades consumidoras ativas positivas informadas no INDGER; cobertura observada, não perímetro legal de concessão."
+  }
+}
+```
+
+- **HTTP 200:** valid municipality code with `unica_observada`, `multiplas_observadas`, or `sem_registros` (empty distributor array). Multiple distributors are returned in ascending CNPJ order, never automatically selected by size or name. For example, `4219002` (Urussanga, SC) has multiple observed providers.
+- **HTTP 400:** malformed code; **HTTP 404:** seven-digit code absent from the IBGE reference. The lookup is independent of the live tariff cache and does not initiate upstream network requests.
+- **Coverage:** observed active consumer units, not a legal concession boundary or confirmation of service at a specific property. A single observed distributor does not guarantee exclusivity; empty data does not imply no electricity service. The endpoint does not return tariffs or determine an individual customer's distributor. Use the CNPJ to compare tariff records from the separate tariff search.
+- **Source and freshness:** the committed snapshot is built from a single reporting month, not a mixture of different periods. Initial capture: 5,571 IBGE municipalities; 5,557 with observations; 6,192 included observations across 98 distributors; 522 municipalities with multiple observations. Of 6,199 October 2026 source records, six reported zero active units and one had no matching IBGE code (1403205). November initially had only 76 rows and was not promoted. Source dates are returned with every result.
+- **Data licensing:** ANEEL INDGER data is available under the [Open Data Commons Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/); attribution to ANEEL and IBGE is preserved in the dataset and responses. The repository's MIT license covers the application code, not a substitution for upstream data terms.
+
+### Updating the municipality snapshot
+
+The lookup uses a versioned local snapshot, not automatic real-time geographic updates. During monthly maintenance, confirm that a reporting month is substantially populated before updating. Run:
+
+```bash
+node scripts/updateMunicipalitySnapshot.js 2026-10
+npm test
+```
+
+Replace the date with the verified reporting month. The script downloads official IBGE and INDGER data, checks complete pagination, exact joins, numeric counts, duplicates, and rejects coverage under 90% of IBGE codes or substantial regressions versus the previous snapshot. Review the resulting data diff, counts, unmatched codes, date and source before committing. Do not promote partial months just because they are newer. Legacy distributor and tariff endpoints are unchanged.
 
 ## Advanced tariff search
 
