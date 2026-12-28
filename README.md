@@ -19,6 +19,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 ## Features
 
+- Read-only MCP integration for AI agents and compatible clients
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
 - Bounded tariff batch lookup and IoT gateway integration
@@ -44,12 +45,14 @@ The project was developed to simplify electricity tariff data integration and su
 | Express.js | REST API framework |
 | Axios | HTTP requests and external data integration |
 | CSV Parser | CSV data processing |
+| Model Context Protocol SDK / Zod | Streamable HTTP and strict tool input validation |
 | Nodemon | Development environment |
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
+| POST | `/mcp` | Read-only MCP Streamable HTTP: six tariff tools |
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
 | POST | `/tarifas/lote` | Read-only batch of 1–20 exact tariff lookups for devices and applications |
@@ -847,6 +850,68 @@ for (const item of result.dados) {
 ```
 
 **Integration guidance:** use HTTPS, group no more than 20 lookups, cache by exact CNPJ/category/unit and validity date, refresh periodically (e.g. daily) instead of requesting on every measurement, and apply bounded backoff respecting `Retry-After` after transient failures. Do not use cumulative readings as interval kWh, treat watts as kWh, or multiply kWh by R$/kW. Split consumption at rate changes; when using time-of-use data allocate intervals to the verified distributor-specific periods. Missing, ambiguous or expired results must remain unavailable, never zero-priced. The example's monetary amount is TE + TUSD only, not a final bill. There is no MQTT broker, telemetry persistence, automatic device discovery or hardware control; existing endpoints are unchanged.
+
+## AI integration via Model Context Protocol (MCP)
+
+The public read-only MCP server is available at **`https://tarifas-energia-api.onrender.com/mcp`**. Use a native client that supports remote Streamable HTTP (tested protocol version `2025-11-25` with the official TypeScript SDK 1.32.3). No API key is required. MCP uses JSON-RPC over HTTP POST, not REST query parameters; it shares the existing ANEEL snapshots and validation with the REST endpoints. There is no separate data store or cache refresh tool.
+
+| MCP tool | Required arguments | Equivalent REST operation |
+|---|---|---|
+| `search_current_tariffs` | None; optional `uf`, `distribuidora`, dimensions and pagination | GET `/tarifas/filtro` |
+| `get_historical_tariffs` | `cnpj`, `data`; optional dimensions and pagination | GET `/tarifas/historico` |
+| `get_tariff_evolution` | `cnpj`, `data_inicio`, `data_fim`, all six dimensions; optional pagination | GET `/tarifas/evolucao` |
+| `compare_distributors` | `cnpjs` (array of 2–10 distinct CNPJ strings), `data`, all six dimensions | GET `/tarifas/comparacao` |
+| `simulate_white_tariff` | `cnpj`, `data`, `classe`, `subclasse`, `subgrupo` (B1/B2/B3), `ponta_kwh`, `intermediario_kwh`, `fora_ponta_kwh` | GET `/tarifas/simulacao/branca` |
+| `batch_tariff_lookup` | `consultas` (array of 1–20 objects, each with unique `id`, `cnpj`, `data` and all six dimensions) | POST `/tarifas/lote` |
+
+The six dimensions are `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto`, `unidade` (R$/kWh or R$/kW). Dates use YYYY-MM-DD and cannot be future dates in Brasília. CNPJs are strings, preserving leading zeros. Pagination uses integers `pagina` (1–10000, default 1) and `limite` (1–20, default 20). White tariff consumption uses decimal strings, as in the REST example, not floating-point JSON numbers. See the corresponding REST sections for category matching, date range and consumption rules.
+
+### Connect using the official SDK (Node.js)
+
+From the project directory, after `npm ci`, run the following ES module:
+```js
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+const client = new Client({ name: 'energy-client', version: '1.0.0' });
+try {
+  await client.connect(new StreamableHTTPClientTransport(
+    new URL('https://tarifas-energia-api.onrender.com/mcp')
+  ));
+  console.log((await client.listTools()).tools.map(tool => tool.name));
+  const result = await client.callTool({
+    name: 'compare_distributors',
+    arguments: {
+      cnpjs: ['07522669000192', '02341470000144'],
+      data: '2025-01-01',
+      classe: 'Residencial',
+      subclasse: 'Residencial',
+      subgrupo: 'B1',
+      modalidade: 'Convencional',
+      posto: 'Não se aplica',
+      unidade: 'R$/kWh'
+    }
+  });
+  if (result.isError) throw new Error(result.content[0].text);
+  console.log(result.structuredContent);
+} finally {
+  await client.close();
+}
+```
+
+The documented historical example returns TE + TUSD of 0.74336 and 0.66061 R$/kWh respectively; these are historical regulated components, not final bills. The result includes `fonte`, validity when applicable, and `origem_cache`. Ambiguous or missing matches remain unpriced, and stale or unavailable snapshots return a tool error rather than estimated data.
+
+### Protocol and safety
+
+For a raw handshake:
+```bash
+curl -X POST 'https://tarifas-energia-api.onrender.com/mcp' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"example","version":"1.0.0"}}}'
+```
+
+The SDK handles initialization, initialized notification and tool discovery. Each request carries a single JSON-RPC message (no batches at transport level); use `batch_tariff_lookup` for multiple tariff queries. Subsequent requests use the negotiated `MCP-Protocol-Version` header. Stateless JSON responses; no session IDs, GET event stream, browser cross-origin access or DELETE session management. Requests with an unapproved Origin are rejected (403); only POST is supported (405). JSON body limit: 32 KiB, no compressed bodies (415), maximum eight concurrent requests per instance (429 with Retry-After), and a 128 KiB serialized tool-data limit (narrow filters or pages if exceeded). Tool arguments are strictly validated and all six tools are annotated read-only. No arbitrary URLs, commands, write operations, device control or cache mutation. Compatibility with individual AI applications depends on their supported MCP transport and protocol versions.
 
 ## Example Request
 

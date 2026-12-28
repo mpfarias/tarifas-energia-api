@@ -18,6 +18,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 ## Funcionalidades
 
+- Integração MCP somente leitura para agentes de IA e clientes compatíveis.
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
 - Consulta tarifária em lote e integração por gateway IoT.
@@ -43,12 +44,14 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | Express.js | Framework de API REST |
 | Axios | Requisições HTTP e integração com dados externos |
 | CSV Parser | Processamento de arquivos CSV |
+| SDK Model Context Protocol / Zod | Streamable HTTP e validação estrita das ferramentas |
 | Nodemon | Ambiente de desenvolvimento |
 
 ## Endpoints da API
 
 | Método | Endpoint | Descrição |
 |---|---|---|
+| POST | `/mcp` | MCP Streamable HTTP somente leitura: seis ferramentas tarifárias |
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
 | POST | `/tarifas/lote` | Lote de leitura com 1–20 consultas tarifárias exatas para dispositivos e aplicações |
@@ -846,6 +849,68 @@ for (const item of result.dados) {
 ```
 
 **Orientações de integração:** use HTTPS, agrupe até 20 consultas, armazene resultados por CNPJ/categoria/unidade exatos e data de vigência, atualize periodicamente (por exemplo, diariamente) em vez de consultar a cada medição, e utilize espera progressiva limitada respeitando `Retry-After` após falhas transitórias. Não use leituras acumuladas como kWh por intervalo, não confunda watts com kWh nem multiplique kWh por R$/kW. Separe o consumo quando houver mudança tarifária; em tarifas horárias, atribua os intervalos aos postos verificados da distribuidora. Resultados ausentes, ambíguos ou expirados devem permanecer indisponíveis, nunca com preço zero. O valor monetário do exemplo considera apenas TE + TUSD, não a conta final. Não há broker MQTT, persistência de telemetria, descoberta automática de dispositivos ou controle de hardware; os endpoints existentes permanecem inalterados.
+
+## Integração com IA via Model Context Protocol (MCP)
+
+O servidor MCP público, somente para leitura, está disponível em **`https://tarifas-energia-api.onrender.com/mcp`**. Use um cliente nativo compatível com Streamable HTTP remoto (versão de protocolo `2025-11-25` testada com o SDK oficial TypeScript 1.32.3). Não é necessária chave de API. O MCP utiliza JSON-RPC via HTTP POST, e não parâmetros REST na URL; compartilha as capturas da ANEEL e as validações dos endpoints REST. Não há banco separado nem ferramenta de atualização do cache.
+
+| Ferramenta MCP | Argumentos obrigatórios | Operação REST equivalente |
+|---|---|---|
+| `search_current_tariffs` | Nenhum; `uf`, `distribuidora`, dimensões e paginação opcionais | GET `/tarifas/filtro` |
+| `get_historical_tariffs` | `cnpj`, `data`; dimensões e paginação opcionais | GET `/tarifas/historico` |
+| `get_tariff_evolution` | `cnpj`, `data_inicio`, `data_fim`, seis dimensões; paginação opcional | GET `/tarifas/evolucao` |
+| `compare_distributors` | `cnpjs` (array de 2–10 CNPJs distintos como strings), `data`, seis dimensões | GET `/tarifas/comparacao` |
+| `simulate_white_tariff` | `cnpj`, `data`, `classe`, `subclasse`, `subgrupo` (B1/B2/B3), `ponta_kwh`, `intermediario_kwh`, `fora_ponta_kwh` | GET `/tarifas/simulacao/branca` |
+| `batch_tariff_lookup` | `consultas` (array de 1–20 objetos, cada um contendo `id` exclusivo, `cnpj`, `data` e seis dimensões) | POST `/tarifas/lote` |
+
+As seis dimensões são `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto`, `unidade` (R$/kWh ou R$/kW). Datas no formato YYYY-MM-DD, não futuras no horário de Brasília. CNPJs são strings, preservando zeros à esquerda. A paginação utiliza inteiros `pagina` (1–10000, padrão 1) e `limite` (1–20, padrão 20). O consumo da tarifa branca utiliza strings decimais, como no exemplo REST, e não números de ponto flutuante em JSON. Consulte as seções REST correspondentes para regras de categoria, intervalos de datas e consumo.
+
+### Conexão pelo SDK oficial (Node.js)
+
+No diretório do projeto, depois de `npm ci`, execute o módulo ES abaixo:
+```js
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+const client = new Client({ name: 'energy-client', version: '1.0.0' });
+try {
+  await client.connect(new StreamableHTTPClientTransport(
+    new URL('https://tarifas-energia-api.onrender.com/mcp')
+  ));
+  console.log((await client.listTools()).tools.map(tool => tool.name));
+  const result = await client.callTool({
+    name: 'compare_distributors',
+    arguments: {
+      cnpjs: ['07522669000192', '02341470000144'],
+      data: '2025-01-01',
+      classe: 'Residencial',
+      subclasse: 'Residencial',
+      subgrupo: 'B1',
+      modalidade: 'Convencional',
+      posto: 'Não se aplica',
+      unidade: 'R$/kWh'
+    }
+  });
+  if (result.isError) throw new Error(result.content[0].text);
+  console.log(result.structuredContent);
+} finally {
+  await client.close();
+}
+```
+
+O exemplo histórico documentado retorna TE + TUSD de 0,74336 e 0,66061 R$/kWh, respectivamente; são componentes tarifários homologados históricos, não contas finais de energia. O resultado inclui `fonte`, vigência quando aplicável e `origem_cache`. Correspondências ambíguas ou ausentes permanecem sem preço; capturas vencidas ou indisponíveis retornam erro de ferramenta, sem dados estimados.
+
+### Protocolo e segurança
+
+Para testar a inicialização diretamente:
+```bash
+curl -X POST 'https://tarifas-energia-api.onrender.com/mcp' \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"example","version":"1.0.0"}}}'
+```
+
+O SDK gerencia a inicialização, notificação de inicialização concluída e descoberta das ferramentas. Cada requisição contém uma única mensagem JSON-RPC (sem lotes no transporte); use `batch_tariff_lookup` para várias consultas tarifárias. Requisições subsequentes utilizam o cabeçalho `MCP-Protocol-Version` negociado. Respostas JSON sem estado de sessão; não há IDs de sessão, stream de eventos GET, acesso entre origens via navegador nem gestão de sessões por DELETE. Origin não autorizado é rejeitado (403); somente POST é aceito (405). Limite JSON de 32 KiB, sem corpos compactados (415), máximo de oito requisições simultâneas por instância (429 com Retry-After) e limite de 128 KiB para os dados serializados de cada ferramenta (restrinja filtros ou páginas se excedido). Os argumentos são estritamente validados; todas as seis ferramentas são anotadas como somente leitura. Sem URLs arbitrárias, comandos, operações de escrita, controle de dispositivos ou mutação do cache. A compatibilidade com cada aplicativo de IA depende do suporte a transporte e versões de protocolo MCP.
 
 ## Exemplo de requisição
 
