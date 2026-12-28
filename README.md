@@ -21,6 +21,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
+- Comparable regulated TE/TUSD across distributors at the same date and category
 - Historical tariff evolution by date range with gap and overlap reporting
 - Historical TE/TUSD lookup by distributor CNPJ and validity date
 - Advanced current tariff search by class, subclass, subgroup, modality, distributor, state, time-of-use period and unit
@@ -49,6 +50,7 @@ The project was developed to simplify electricity tariff data integration and su
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
+| GET | `/tarifas/comparacao` | Compare official TE/TUSD for 2–10 distributors on the same date and category |
 | GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Query historical regulated TE/TUSD by date |
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
@@ -427,6 +429,106 @@ Example response from the official 28 December 2026 capture:
 - **Coverage:** calculated across the full filtered window before pagination. `dias_sem_registro`, `dias_com_um_registro`, and `dias_com_multiplos_registros` partition all requested days; `lacunas` and `sobreposicoes` list contiguous inclusive date ranges. Multiple distinct official records, even with equal amounts, are preserved rather than selecting an arbitrary resolution. Missing days are not zero tariffs and overlapping records must not be added. No interpolation, averaging, inferred rates or percentage change is performed.
 - **HTTP 200:** `encontrado` or an empty result with `cnpj_sem_registros`, `sem_correspondencia_aos_filtros`, or `sem_vigencia_no_intervalo`. Pages beyond the results are empty but retain coverage and totals. **HTTP 400:** missing, malformed, repeated or unsupported input, invalid dates/units/pagination. **HTTP 503:** historical index unavailable/expired, `Retry-After: 60`.
 - **Source and units:** same [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), coverage, signed TE/TUSD units, seven-day freshness rules, daily import and validated startup capture as the historical endpoint. Response includes source dates, observed dataset boundaries and `X-Tariff-Source`/`X-Tariff-Data-Date`. No download per request and no final bill, taxes, flags or geographic inference. Existing endpoints are unchanged.
+
+## Comparable tariffs across distributors
+
+`GET /tarifas/comparacao` compares official application tariffs at one inclusive validity date, using the same historical index for all requested distributors. All parameters below are required, with one value per parameter:
+
+| Parameter | Meaning |
+|---|---|
+| `cnpjs` | 2–10 distinct comma-separated CNPJs, 14 digits or standard punctuation; duplicates after normalization rejected |
+| `data` | Valid non-future date (YYYY-MM-DD, Brasília) |
+| `classe`, `subclasse`, `subgrupo` | Exact class, subclass and subgroup |
+| `modalidade`, `posto` | Exact tariff modality and time-of-use period |
+| `unidade` | R$/kWh or R$/kW |
+
+Text filters ignore case and accents. Unknown/repeated parameters, malformed lists, invalid dates and missing dimensions return HTTP 400. No pagination or implicit defaults; the result order follows the input CNPJs.
+
+Example: residential B1 conventional tariffs for Neoenergia Brasília and Âmbar Roraima on 1 January 2025.
+
+```bash
+curl -G 'https://tarifas-energia-api.onrender.com/tarifas/comparacao' \
+  --data-urlencode 'cnpjs=07522669000192,02341470000144' \
+  --data-urlencode 'data=2025-01-01' \
+  --data-urlencode 'classe=Residencial' \
+  --data-urlencode 'subclasse=Residencial' \
+  --data-urlencode 'subgrupo=B1' \
+  --data-urlencode 'modalidade=Convencional' \
+  --data-urlencode 'posto=Não se aplica' \
+  --data-urlencode 'unidade=R$/kWh'
+```
+
+Example response from the 28 December 2026 official capture (source dates may change):
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "cnpj": "07522669000192",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.39062,
+        "tusd": 0.35274,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.74336
+    },
+    {
+      "cnpj": "02341470000144",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Âmbar Roraima",
+        "cnpj": "02341470000144",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.3202,
+        "tusd": 0.34041,
+        "inicio_vigencia": "2024-01-25",
+        "fim_vigencia": "2025-01-24",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.309, DE 23 DE JANEIRO DE 2024"
+      },
+      "te_tusd": 0.66061
+    }
+  ],
+  "comparacao_completa": true,
+  "resumo": {
+    "solicitadas": 2,
+    "com_tarifa_unica": 2,
+    "sem_registro": 0,
+    "ambiguas": 0
+  },
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2025-01-01",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **HTTP 200:** one entry per requested CNPJ. `encontrado` means exactly one matching row; `te_tusd` is the signed sum of official TE and TUSD rounded to eight decimal places in the requested unit. Missing rows report `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros`. Multiple distinct matches report `multiplos_registros`; inspect the historical endpoint for all candidates. Missing and ambiguous entries have null `tarifa` and `te_tusd`, never a guessed rate. `comparacao_completa` is true only when every requested CNPJ has exactly one match.
+- **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`. The same official [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), daily refresh, startup snapshot, source metadata and provenance headers as the historical endpoint are used. No download per request.
+- **Limitations:** informative comparison of regulated components only, not a ranking, final electricity bill, taxes, flags, subsidies, actual consumption or recommendation to change distributor. No eligibility or territorial coverage is inferred. Different categories and units cannot be mixed within a request. Existing endpoints remain unchanged.
 
 ## Example Request
 

@@ -20,6 +20,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
+- Comparação de TE/TUSD homologadas entre distribuidoras na mesma data e categoria.
 - Evolução histórica de tarifas por período com indicação de lacunas e sobreposições.
 - Consulta histórica de TE/TUSD por CNPJ da distribuidora e data de vigência.
 - Busca avançada de tarifas vigentes por classe, subclasse, subgrupo, modalidade, distribuidora, UF, posto tarifário e unidade.
@@ -48,6 +49,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
+| GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Consulta histórico de TE/TUSD homologadas por data |
 | GET | `/tarifas/filtro` | Pesquisa tarifas oficiais de aplicação vigentes com paginação |
@@ -426,6 +428,106 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026:
 - **Cobertura:** calculada sobre todo o período filtrado antes da paginação. `dias_sem_registro`, `dias_com_um_registro` e `dias_com_multiplos_registros` dividem o total de dias solicitados; `lacunas` e `sobreposicoes` listam intervalos contíguos com limites inclusivos. Registros oficiais distintos, inclusive com valores iguais, são preservados, sem escolher uma resolução arbitrariamente. Ausência de registro não equivale a tarifa zero e sobreposições não devem ser somadas. Não há interpolação, média, inferência de tarifas ou cálculo percentual de reajuste.
 - **HTTP 200:** `encontrado` ou resultado vazio com `cnpj_sem_registros`, `sem_correspondencia_aos_filtros` ou `sem_vigencia_no_intervalo`. Páginas além dos resultados ficam vazias, mas mantêm a cobertura e os totais. **HTTP 400:** entrada ausente, malformada, repetida ou não suportada, datas/unidades/paginação inválidas. **HTTP 503:** índice histórico indisponível/vencido, `Retry-After: 60`.
 - **Fonte e unidades:** mesma [base de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), cobertura, unidades de TE/TUSD com sinal, validade de sete dias, importação diária e captura de inicialização validada do endpoint histórico. A resposta inclui datas das fontes, limites observados da base e `X-Tariff-Source`/`X-Tariff-Data-Date`. Sem download por requisição, cálculo de conta final, tributos, bandeiras ou inferência geográfica. Os endpoints existentes permanecem inalterados.
+
+## Comparação tarifária entre distribuidoras
+
+`GET /tarifas/comparacao` compara tarifas oficiais de aplicação em uma única data de vigência inclusiva, utilizando o mesmo índice histórico para todas as distribuidoras solicitadas. Todos os parâmetros abaixo são obrigatórios, com um único valor por parâmetro:
+
+| Parâmetro | Significado |
+|---|---|
+| `cnpjs` | 2–10 CNPJs distintos separados por vírgulas, 14 dígitos ou máscara padrão; duplicidades após normalização são rejeitadas |
+| `data` | Data válida não futura (AAAA-MM-DD, Brasília) |
+| `classe`, `subclasse`, `subgrupo` | Classe, subclasse e subgrupo exatos |
+| `modalidade`, `posto` | Modalidade e posto tarifário exatos |
+| `unidade` | R$/kWh ou R$/kW |
+
+Os filtros textuais ignoram maiúsculas/minúsculas e acentos. Parâmetros desconhecidos/repetidos, listas inválidas, datas inválidas e dimensões ausentes retornam HTTP 400. Não há paginação nem valores padrão implícitos; a ordem dos resultados segue os CNPJs informados.
+
+Exemplo: tarifas residenciais B1 convencionais da Neoenergia Brasília e da Âmbar Roraima em 1º de janeiro de 2025.
+
+```bash
+curl -G 'https://tarifas-energia-api.onrender.com/tarifas/comparacao' \
+  --data-urlencode 'cnpjs=07522669000192,02341470000144' \
+  --data-urlencode 'data=2025-01-01' \
+  --data-urlencode 'classe=Residencial' \
+  --data-urlencode 'subclasse=Residencial' \
+  --data-urlencode 'subgrupo=B1' \
+  --data-urlencode 'modalidade=Convencional' \
+  --data-urlencode 'posto=Não se aplica' \
+  --data-urlencode 'unidade=R$/kWh'
+```
+
+Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "cnpj": "07522669000192",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.39062,
+        "tusd": 0.35274,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.74336
+    },
+    {
+      "cnpj": "02341470000144",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Âmbar Roraima",
+        "cnpj": "02341470000144",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.3202,
+        "tusd": 0.34041,
+        "inicio_vigencia": "2024-01-25",
+        "fim_vigencia": "2025-01-24",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.309, DE 23 DE JANEIRO DE 2024"
+      },
+      "te_tusd": 0.66061
+    }
+  ],
+  "comparacao_completa": true,
+  "resumo": {
+    "solicitadas": 2,
+    "com_tarifa_unica": 2,
+    "sem_registro": 0,
+    "ambiguas": 0
+  },
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2025-01-01",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **HTTP 200:** uma entrada por CNPJ solicitado. `encontrado` significa exatamente um registro correspondente; `te_tusd` é a soma com sinal dos componentes oficiais TE e TUSD arredondada a oito casas decimais na unidade solicitada. Ausências retornam `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros`. Múltiplos registros distintos retornam `multiplos_registros`; consulte o endpoint histórico para todos os candidatos. Entradas ausentes ou ambíguas possuem `tarifa` e `te_tusd` nulos, nunca uma tarifa presumida. `comparacao_completa` é verdadeiro somente quando cada CNPJ solicitado tem exatamente uma correspondência.
+- **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`. Utiliza o mesmo [conjunto oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), atualização diária, captura de inicialização, metadados de fonte e cabeçalhos de proveniência do endpoint histórico. Não realiza download por requisição.
+- **Limitações:** comparação informativa apenas dos componentes homologados, não um ranking, conta final, impostos, bandeiras, subsídios, consumo real ou recomendação de troca de distribuidora. Não presume elegibilidade ou cobertura territorial. Categorias e unidades diferentes não podem ser misturadas em uma solicitação. Os endpoints existentes permanecem inalterados.
 
 ## Exemplo de requisição
 
