@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { isCurrent, saoPauloDate } from './tariffModel.js';
 
 const day=86400000;
@@ -31,7 +32,7 @@ export function createHistoricalCollector(mapRow,{minSourceRows=300000,minTariff
           (previous && (count<previous.sourceRows*0.9||total<previous.total*0.9||groups.size<previous.groups.size*0.9||earliest>previous.earliest)))
         throw new Error('Incomplete or substantially regressed historical tariff dataset');
       for(const [key,group] of groups)groups.set(key,[...group].sort());
-      return {groups,total,earliest,latest,date,generation,sourceRows:count};
+      return {groups,total,earliest,latest,date,generation,sourceRows:count,source:'aneel-csv'};
     }
   };
 }
@@ -70,4 +71,36 @@ export function queryHistoricalTariffs(snapshot,options,source,today=saoPauloDat
     fonte:{url:source,data_coleta:snapshot.date,data_geracao:snapshot.generation,vigencia_em:data,
       primeira_vigencia_observada:snapshot.earliest,ultima_vigencia_observada:snapshot.latest,
       registros_historicos:snapshot.total}};
+}
+
+// A bounded, versioned compact capture from the same source, usable for seven days.
+const columns=['distribuidora','cnpj','classe','subclasse','subgrupo','modalidade','posto','unidade','te','tusd','inicio_vigencia','fim_vigencia','resolucao'];
+export function decodeHistoricalSnapshot(encoded,today=saoPauloDate(),{minSourceRows=300000,minTariffs=80000,minDistributors=100,maxTariffs=200000}={}) {
+  if(typeof encoded!=='string'||encoded.length>4*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded.trim()))throw new Error('Invalid historical capture encoding');
+  const packed=JSON.parse(gunzipSync(Buffer.from(encoded.trim(),'base64'),{maxOutputLength:24*1024*1024}).toString('utf8'));
+  const age=(Date.parse(today)-Date.parse(packed.date))/day;
+  if(!validDate(packed.date)||!validDate(packed.generation)||packed.generation>packed.date||
+      !Number.isFinite(age)||age<0||age>7)return null;
+  if(packed.version!==1||!Number.isSafeInteger(packed.sourceRows)||packed.sourceRows<minSourceRows||
+     JSON.stringify(packed.columns)!==JSON.stringify(columns)||!Array.isArray(packed.dictionary)||
+     packed.dictionary.length>50000||!Array.isArray(packed.records)||packed.records.length<minTariffs||
+     packed.records.length>maxTariffs)throw new Error('Invalid historical capture schema');
+  const collector=createHistoricalCollector(row=>row,{minSourceRows:1,minTariffs,minDistributors,maxTariffs});
+  for(const values of packed.records){
+    if(!Array.isArray(values)||values.length!==columns.length)throw new Error('Invalid historical capture row');
+    const row=Object.fromEntries(columns.map((key,i)=>{
+      if(key==='te'||key==='tusd')return [key,values[i]];
+      if(!Number.isInteger(values[i])||values[i]<0||values[i]>=packed.dictionary.length)throw new Error('Invalid dictionary index');
+      return [key,packed.dictionary[values[i]]];
+    }));
+    if(!/^\d{14}$/.test(row.cnpj)||typeof row.cnpj!=='string'||!['R$/kWh','R$/kW'].includes(row.unidade)||
+       !Number.isFinite(row.te)||!Number.isFinite(row.tusd)||!validDate(row.inicio_vigencia)||
+       !validDate(row.fim_vigencia)||row.inicio_vigencia>row.fim_vigencia||
+       !['distribuidora','classe','subclasse','subgrupo','modalidade','posto'].every(k=>typeof row[k]==='string'&&row[k])||
+       (row.resolucao!==null&&typeof row.resolucao!=='string'))throw new Error('Invalid historical capture fields');
+    collector.add(row);
+  }
+  const result=collector.finish(packed);
+  if(result.total!==packed.records.length||result.total>packed.sourceRows)throw new Error('Duplicate or inconsistent historical capture');
+  return {...result,sourceRows:packed.sourceRows,source:'aneel-snapshot'};
 }
