@@ -20,6 +20,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
+- Consulta tarifária em lote e integração por gateway IoT.
 - Simulação de tarifa branca em comparação com a convencional.
 - Comparação de TE/TUSD homologadas entre distribuidoras na mesma data e categoria.
 - Evolução histórica de tarifas por período com indicação de lacunas e sobreposições.
@@ -50,6 +51,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
+| POST | `/tarifas/lote` | Lote de leitura com 1–20 consultas tarifárias exatas para dispositivos e aplicações |
 | GET | `/tarifas/simulacao/branca` | Simula TE/TUSD branca versus convencional com kWh explícito por posto |
 | GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
@@ -677,6 +679,173 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
 - **HTTP 400:** parâmetros inválidos/repetidos/desconhecidos, ausências, data inválida, subgrupo não suportado ou consumo fora dos limites. **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`.
 - **Fonte:** mesmo [conjunto oficial validado de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), cache histórico, atualização diária, captura de inicialização e cabeçalhos de proveniência de `/tarifas/historico`. Sem download por requisição. Consulte os [postos tarifários da ANEEL](https://www.gov.br/aneel/pt-br/assuntos/tarifas/entenda-a-tarifa/postos-tarifarios).
 - **Limitações:** estimativa apenas dos componentes homologados TE/TUSD; não inclui tributos, bandeiras, subsídios, custo mínimo de disponibilidade, iluminação pública, rateio pelo período de faturamento, decisão de elegibilidade ou recomendação de adesão. Todo consumo informado é avaliado na data solicitada, não pela média de mudanças tarifárias. As rotas existentes permanecem inalteradas.
+
+## Integração IoT e consulta tarifária em lote
+
+`POST /tarifas/lote` realiza de 1 a 20 consultas tarifárias exatas de datas históricas ou atuais em uma única requisição de leitura. Não registra dados de dispositivos, não aciona atualização de cache e não exige uma conta IoT. Utiliza uma única captura histórica existente por requisição; consultas tarifárias normalizadas equivalentes compartilham uma busca dentro do lote.
+
+Envie `Content-Type: application/json` e um corpo contendo somente `consultas`, um array de 1–20 objetos. Cada objeto deve conter exatamente os campos:
+
+| Campo | Significado |
+|---|---|
+| `id` | Rótulo de correlação único no lote, de 1–64 caracteres: letras, números, ponto, sublinhado, dois-pontos ou hífen |
+| `cnpj` | CNPJ exato da distribuidora (14 dígitos ou máscara padrão) |
+| `data` | Data de vigência não futura (AAAA-MM-DD, Brasília) |
+| `classe`, `subclasse`, `subgrupo` | Categoria tarifária exata |
+| `modalidade`, `posto` | Modalidade e posto tarifário exatos |
+| `unidade` | R$/kWh ou R$/kW, explícita para cada item |
+
+Todos os campos são strings. Parâmetros na URL ou campos adicionais no corpo não são aceitos. Utilize rótulos não sensíveis, não números de série, credenciais, endereços ou dados pessoais. CNPJs, datas, categorias e unidades podem variar entre objetos; nunca são agregados ou comparados implicitamente. A correspondência textual ignora maiúsculas/minúsculas e acentos.
+
+Exemplo: dois rótulos fictícios de medidores consultando tarifas oficiais reais da Neoenergia Brasília e Âmbar Roraima em 1º de janeiro de 2025.
+
+```bash
+curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/lote' \
+  -H 'Content-Type: application/json' \
+  --data-binary '{
+  "consultas": [
+    {
+      "id": "medidor-df",
+      "cnpj": "07522669000192",
+      "data": "2025-01-01",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh"
+    },
+    {
+      "id": "medidor-rr",
+      "cnpj": "02341470000144",
+      "data": "2025-01-01",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh"
+    }
+  ]
+}'
+```
+
+Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "id": "medidor-df",
+      "cnpj": "07522669000192",
+      "data": "2025-01-01",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.39062,
+        "tusd": 0.35274,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.74336
+    },
+    {
+      "id": "medidor-rr",
+      "cnpj": "02341470000144",
+      "data": "2025-01-01",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Âmbar Roraima",
+        "cnpj": "02341470000144",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.3202,
+        "tusd": 0.34041,
+        "inicio_vigencia": "2024-01-25",
+        "fim_vigencia": "2025-01-24",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.309, DE 23 DE JANEIRO DE 2024"
+      },
+      "te_tusd": 0.66061
+    }
+  ],
+  "lote_completo": true,
+  "resumo": {
+    "solicitadas": 2,
+    "com_tarifa_unica": 2,
+    "sem_registro": 0,
+    "ambiguas": 0
+  },
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **HTTP 200:** um resultado por item, na ordem de entrada, preservando `id`, CNPJ normalizado, data, situação, resolução/vigência (quando único), contagem e `te_tusd` (soma com sinal arredondada a oito casas decimais na unidade solicitada). `lote_completo` é verdadeiro somente quando todos os itens possuem tarifa única. Ausências retornam `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros`; registros concorrentes retornam `multiplos_registros`. Itens ausentes ou ambíguos possuem `tarifa` e `te_tusd` nulos; os demais itens válidos permanecem disponíveis. Não presume nem calcula médias tarifárias.
+- **HTTP 400:** campos inválidos/ausentes/adicionais, IDs duplicados, JSON malformado ou lote fora dos limites; entradas inválidas rejeitam todo o lote antes da consulta. **HTTP 415:** tipo de conteúdo não suportado. **HTTP 413:** corpo acima do limite existente de 100 KiB do parser JSON da aplicação. Erros do parser podem não ser JSON. **HTTP 503:** cache histórico indisponível ou expirado; `Retry-After: 60`. A requisição válida utiliza as mesmas [tarifas oficiais de aplicação ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), metadados e regras de atualização do endpoint histórico. `X-Tariff-Source` e `X-Tariff-Data-Date` identificam a captura compartilhada pelo lote.
+
+### Exemplo: gateway IoT (Node.js 22+)
+
+Colete leituras de ESP32, Shelly, Sonoff ou outro medidor por meio da integração local suportada pelo dispositivo e consulte tarifas por um gateway ou backend. O exemplo utiliza leituras por intervalo já normalizadas e uma data histórica; a API não comunica diretamente com hardware nem o configura. Substitua as entradas pelo consumo por intervalo verificado e pelo CNPJ/categoria/data corretos. Não exige SDK específico de fabricante nem credenciais.
+
+```js
+const endpoint = 'https://tarifas-energia-api.onrender.com/tarifas/lote';
+// Example interval kWh readings from a local gateway, not cumulative counters.
+const readings = [
+  { id: 'medidor-df', cnpj: '07522669000192', kwh: 2.5 },
+  { id: 'medidor-rr', cnpj: '02341470000144', kwh: 4 }
+];
+const category = {
+  data: '2025-01-01', classe: 'Residencial', subclasse: 'Residencial',
+  subgrupo: 'B1', modalidade: 'Convencional',
+  posto: 'Não se aplica', unidade: 'R$/kWh'
+};
+const response = await fetch(endpoint, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    consultas: readings.map(({ id, cnpj }) => ({ id, cnpj, ...category }))
+  }),
+  signal: AbortSignal.timeout(15000)
+});
+if (!response.ok) {
+  throw new Error(`HTTP ${response.status}; Retry-After: ${response.headers.get('Retry-After') ?? 'n/a'}`);
+}
+const result = await response.json();
+const byId = new Map(readings.map(r => [r.id, r]));
+for (const item of result.dados) {
+  const reading = byId.get(item.id);
+  if (item.situacao !== 'encontrado' || item.tarifa?.unidade !== 'R$/kWh' ||
+      !reading || !Number.isFinite(reading.kwh) || reading.kwh < 0 ||
+      !Number.isFinite(item.te_tusd)) {
+    console.log(item.id, item.situacao, 'unavailable');
+    continue;
+  }
+  console.log(item.id, (reading.kwh * item.te_tusd).toFixed(2), 'BRL (TE + TUSD only)');
+}
+```
+
+**Orientações de integração:** use HTTPS, agrupe até 20 consultas, armazene resultados por CNPJ/categoria/unidade exatos e data de vigência, atualize periodicamente (por exemplo, diariamente) em vez de consultar a cada medição, e utilize espera progressiva limitada respeitando `Retry-After` após falhas transitórias. Não use leituras acumuladas como kWh por intervalo, não confunda watts com kWh nem multiplique kWh por R$/kW. Separe o consumo quando houver mudança tarifária; em tarifas horárias, atribua os intervalos aos postos verificados da distribuidora. Resultados ausentes, ambíguos ou expirados devem permanecer indisponíveis, nunca com preço zero. O valor monetário do exemplo considera apenas TE + TUSD, não a conta final. Não há broker MQTT, persistência de telemetria, descoberta automática de dispositivos ou controle de hardware; os endpoints existentes permanecem inalterados.
 
 ## Exemplo de requisição
 
