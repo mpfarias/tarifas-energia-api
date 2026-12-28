@@ -21,6 +21,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
+- Bounded tariff batch lookup and IoT gateway integration
 - White time-of-use tariff simulation versus conventional tariff
 - Comparable regulated TE/TUSD across distributors at the same date and category
 - Historical tariff evolution by date range with gap and overlap reporting
@@ -51,6 +52,7 @@ The project was developed to simplify electricity tariff data integration and su
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
+| POST | `/tarifas/lote` | Read-only batch of 1–20 exact tariff lookups for devices and applications |
 | GET | `/tarifas/simulacao/branca` | Simulate white vs conventional TE/TUSD with explicit kWh per period |
 | GET | `/tarifas/comparacao` | Compare official TE/TUSD for 2–10 distributors on the same date and category |
 | GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
@@ -678,6 +680,173 @@ Example response using the official capture of 28 December 2026 (source dates ma
 - **HTTP 400:** invalid/repeated/unknown parameters, missing values, invalid date, unsupported subgroup or consumption outside bounds. **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`.
 - **Source:** same validated [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), historical cache, daily refresh, startup capture and provenance headers as `/tarifas/historico`. No download per request. See [ANEEL time-of-use periods](https://www.gov.br/aneel/pt-br/assuntos/tarifas/entenda-a-tarifa/postos-tarifarios).
 - **Limitations:** indicative regulated TE/TUSD only; no taxes, tariff flags, subsidies, minimum availability charge, public lighting, full billing-period proration, eligibility decision or recommendation to switch. All supplied consumption is evaluated at the requested date, not averaged across rate changes. Existing routes are unchanged.
+
+## IoT integration and bounded batch tariff lookup
+
+`POST /tarifas/lote` retrieves up to 20 exact historical/current-date tariff lookups in a single read-only request. It does not write device data, trigger a refresh or require an IoT account. It uses one existing historical snapshot per request; identical normalized tariff queries share one lookup within the batch.
+
+Send `Content-Type: application/json` and a body containing only `consultas`, an array with 1–20 objects. Every object must contain exactly the following fields:
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique correlation label within this batch, 1–64 characters: letters, digits, dot, underscore, colon or hyphen |
+| `cnpj` | Exact distributor CNPJ (14 digits or standard punctuation) |
+| `data` | Non-future validity date (YYYY-MM-DD, Brasília) |
+| `classe`, `subclasse`, `subgrupo` | Exact tariff category |
+| `modalidade`, `posto` | Exact tariff modality and time-of-use period |
+| `unidade` | R$/kWh or R$/kW, explicit for each item |
+
+All fields are strings. No URL query parameters or extra body fields are accepted. Use non-sensitive labels, not serial numbers, credentials, addresses or personal data. CNPJs, dates, categories and units may differ across objects; they are never aggregated or compared implicitly. Text matching ignores case and accents.
+
+Example: two fictional meter labels querying real official rates from Neoenergia Brasília and Âmbar Roraima on 1 January 2025.
+
+```bash
+curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/lote' \
+  -H 'Content-Type: application/json' \
+  --data-binary '{
+  "consultas": [
+    {
+      "id": "medidor-df",
+      "cnpj": "07522669000192",
+      "data": "2025-01-01",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh"
+    },
+    {
+      "id": "medidor-rr",
+      "cnpj": "02341470000144",
+      "data": "2025-01-01",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh"
+    }
+  ]
+}'
+```
+
+Example response from the official 28 December 2026 capture (source dates may change):
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "id": "medidor-df",
+      "cnpj": "07522669000192",
+      "data": "2025-01-01",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.39062,
+        "tusd": 0.35274,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.74336
+    },
+    {
+      "id": "medidor-rr",
+      "cnpj": "02341470000144",
+      "data": "2025-01-01",
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Âmbar Roraima",
+        "cnpj": "02341470000144",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Convencional",
+        "posto": "Não se aplica",
+        "unidade": "R$/kWh",
+        "te": 0.3202,
+        "tusd": 0.34041,
+        "inicio_vigencia": "2024-01-25",
+        "fim_vigencia": "2025-01-24",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.309, DE 23 DE JANEIRO DE 2024"
+      },
+      "te_tusd": 0.66061
+    }
+  ],
+  "lote_completo": true,
+  "resumo": {
+    "solicitadas": 2,
+    "com_tarifa_unica": 2,
+    "sem_registro": 0,
+    "ambiguas": 0
+  },
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **HTTP 200:** one result per item, in input order, preserving `id`, normalized CNPJ, date, status, resolution/validity (when unique), count and `te_tusd` (signed sum rounded to eight decimals in the requested unit). `lote_completo` is true only if all items have a unique rate. No valid record yields `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros`; competing records yield `multiplos_registros`. Missing or ambiguous items set `tarifa` and `te_tusd` to null; other valid items remain available. No inferred or averaged rates.
+- **HTTP 400:** invalid/missing/extra fields, duplicate IDs, malformed JSON or an out-of-bounds batch; invalid input rejects the whole batch before lookup. **HTTP 415:** unsupported content type. **HTTP 413:** body exceeds the application's existing 100 KiB JSON parser limit. Parser-level errors may be non-JSON. **HTTP 503:** historical cache unavailable or expired; `Retry-After: 60`. Any valid request uses the same [ANEEL official application tariffs](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), source metadata and freshness rules as the historical endpoint. `X-Tariff-Source` and `X-Tariff-Data-Date` identify the snapshot shared by the batch.
+
+### Example: IoT gateway (Node.js 22+)
+
+Collect readings from an ESP32, Shelly, Sonoff or another meter through its supported local integration, then perform tariff lookups from a gateway or backend. This example uses already normalized interval readings and a historical date; the API does not communicate with or configure hardware. Replace the example inputs with verified interval consumption and the correct CNPJ/category/date. No vendor-specific SDK or secrets are needed.
+
+```js
+const endpoint = 'https://tarifas-energia-api.onrender.com/tarifas/lote';
+// Example interval kWh readings from a local gateway, not cumulative counters.
+const readings = [
+  { id: 'medidor-df', cnpj: '07522669000192', kwh: 2.5 },
+  { id: 'medidor-rr', cnpj: '02341470000144', kwh: 4 }
+];
+const category = {
+  data: '2025-01-01', classe: 'Residencial', subclasse: 'Residencial',
+  subgrupo: 'B1', modalidade: 'Convencional',
+  posto: 'Não se aplica', unidade: 'R$/kWh'
+};
+const response = await fetch(endpoint, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    consultas: readings.map(({ id, cnpj }) => ({ id, cnpj, ...category }))
+  }),
+  signal: AbortSignal.timeout(15000)
+});
+if (!response.ok) {
+  throw new Error(`HTTP ${response.status}; Retry-After: ${response.headers.get('Retry-After') ?? 'n/a'}`);
+}
+const result = await response.json();
+const byId = new Map(readings.map(r => [r.id, r]));
+for (const item of result.dados) {
+  const reading = byId.get(item.id);
+  if (item.situacao !== 'encontrado' || item.tarifa?.unidade !== 'R$/kWh' ||
+      !reading || !Number.isFinite(reading.kwh) || reading.kwh < 0 ||
+      !Number.isFinite(item.te_tusd)) {
+    console.log(item.id, item.situacao, 'unavailable');
+    continue;
+  }
+  console.log(item.id, (reading.kwh * item.te_tusd).toFixed(2), 'BRL (TE + TUSD only)');
+}
+```
+
+**Integration guidance:** use HTTPS, group no more than 20 lookups, cache by exact CNPJ/category/unit and validity date, refresh periodically (e.g. daily) instead of requesting on every measurement, and apply bounded backoff respecting `Retry-After` after transient failures. Do not use cumulative readings as interval kWh, treat watts as kWh, or multiply kWh by R$/kW. Split consumption at rate changes; when using time-of-use data allocate intervals to the verified distributor-specific periods. Missing, ambiguous or expired results must remain unavailable, never zero-priced. The example's monetary amount is TE + TUSD only, not a final bill. There is no MQTT broker, telemetry persistence, automatic device discovery or hardware control; existing endpoints are unchanged.
 
 ## Example Request
 
