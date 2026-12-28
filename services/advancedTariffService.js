@@ -3,7 +3,7 @@ import csv from 'csv-parser';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { readFileSync } from 'node:fs';
-import { createHistoricalCollector } from './historicalTariffModel.js';
+import { createHistoricalCollector, decodeHistoricalSnapshot } from './historicalTariffModel.js';
 import { coalesceRefresh } from './cacheRefresh.js';
 import { decimal, isCurrent, saoPauloDate } from './tariffModel.js';
 
@@ -123,6 +123,11 @@ export function initializeAdvancedCache() {
     snapshot=decodeAdvancedSnapshot(capture);
     if(snapshot)console.log('Advanced ANEEL tariff startup snapshot:',snapshot.rows.length);
   } catch(error) { console.error('Advanced tariff snapshot unavailable:',error.message); }
+  try {
+    const encoded=readFileSync(new URL('../data/tarifas-historicas-snapshot.txt',import.meta.url),'utf8');
+    historicalSnapshot=decodeHistoricalSnapshot(encoded);
+    if(historicalSnapshot)console.log('Historical ANEEL tariff startup snapshot:',historicalSnapshot.total);
+  } catch(error) { console.error('Historical tariff snapshot unavailable:',error.message); }
 }
 export const refreshAdvancedTariffs = coalesceRefresh(async () => {
   const {data} = await axios.get(SOURCE, {responseType:'stream', timeout:30000, maxRedirects:0,
