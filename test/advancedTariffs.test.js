@@ -66,3 +66,17 @@ test('HTTP contract: valid page, no matches, invalid input, independent cache an
     assert.equal(unavailable.status,503);assert.equal(unavailable.headers.get('retry-after'),'60');
   } finally { await new Promise(r=>server.close(r)); }
 });
+
+test('official advanced snapshot supports cold startup, matches exact capture and expires',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {decodeAdvancedSnapshot,encodeAdvancedSnapshot}=await import('../services/advancedTariffService.js');
+  const capture=JSON.parse(readFileSync(new URL('../data/tarifas-avancadas-snapshot.json',import.meta.url)));
+  const s=decodeAdvancedSnapshot(capture,capture.date);
+  assert.ok(s);assert.equal(s.source,'aneel-snapshot');
+  assert.deepEqual(encodeAdvancedSnapshot(s),capture);
+  const q=parseAdvancedQuery({uf:'DF',subgrupo:'B1',subclasse:'Residencial',modalidade:'Branca'});
+  assert.ok(queryAdvancedTariffs(s,q,capture.date).dados.length>0);
+  const stale=new Date(Date.parse(capture.date)+8*86400000).toISOString().slice(0,10);
+  assert.equal(decodeAdvancedSnapshot(capture,stale),null);
+  assert.equal(decodeAdvancedSnapshot({...capture,records:[]},capture.date),null);
+});
