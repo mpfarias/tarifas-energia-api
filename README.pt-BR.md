@@ -22,6 +22,14 @@ API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar
 
 [Endpoints](#endpoints-da-api) · [Instalação](#como-começar) · [Metodologia](#metodologia-tarifária-e-fontes-oficiais) · [Testes](#testes) · [Licença](#licença)
 
+## Documentação interativa Swagger / OpenAPI
+
+[**Abrir Swagger UI — testar endpoints**](https://tarifas-energia-api.onrender.com/docs) · [Especificação OpenAPI 3.0.3 (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
+
+A documentação reúne 21 operações REST existentes. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
+
+A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de cálculo/projeção e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
+
 ## Experimente agora
 
 Não é necessário cadastro ou chave de API para consultar os endpoints públicos. Comece por uma consulta de leitura:
@@ -96,6 +104,8 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 | Método | Endpoint | Descrição |
 |---|---|---|
+| GET | `/docs` | Documentação interativa Swagger UI |
+| GET | `/openapi.json` | Especificação OpenAPI em JSON |
 | POST | `/mcp` | MCP Streamable HTTP somente leitura: seis ferramentas tarifárias |
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
