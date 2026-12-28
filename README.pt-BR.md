@@ -26,7 +26,7 @@ API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar
 
 [**Abrir Swagger UI — testar endpoints**](https://tarifas-energia-api.onrender.com/docs) · [Especificação OpenAPI 3.0.3 (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-A documentação reúne 22 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
+A documentação reúne 23 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
 
 A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de cálculo/projeção e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
 
@@ -48,6 +48,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 | O que você quer fazer? | Guia e exemplos |
 |---|---|
 | [Calcular consumo de equipamento](#calculadora-de-consumo-por-equipamento) | Potência, horas, dias e TE/TUSD B1 |
+| [Projetar consumo mensal](#projeção-de-consumo-mensal) | Consumo observado, dias restantes e custo estimado |
 | [Identificar distribuidoras](#identificação-de-distribuidoras) | CNPJ, nome oficial e slug legado |
 | [Localizar por município](#consulta-de-distribuidoras-por-município) | Código IBGE e cobertura observada |
 | [Consultar tarifas vigentes](#busca-avançada-de-tarifas) | TE/TUSD, classe, UF e unidade |
@@ -73,6 +74,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 ## Funcionalidades
 
 - Calculadora de consumo e custo tarifário de equipamentos a partir de potência e uso informados.
+- Projeção de consumo do ciclo de faturamento com média diária observada e custo TE/TUSD de referência.
 - Integração MCP somente leitura para agentes de IA e clientes compatíveis.
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
@@ -113,6 +115,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
 | POST | `/tarifas/lote` | Lote de leitura com 1–20 consultas tarifárias exatas para dispositivos e aplicações |
 | GET | `/tarifas/consumo/equipamento` | Estima kWh e custo TE/TUSD B1 de um equipamento |
+| GET | `/tarifas/consumo/projecao` | Projeta kWh e custo TE/TUSD B1 do ciclo |
 | GET | `/tarifas/simulacao/branca` | Simula TE/TUSD branca versus convencional com kWh explícito por posto |
 | GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
@@ -652,6 +655,33 @@ Na captura oficial de 28/12/2026, a referência histórica tem TE de 0,39062 e T
 - **400:** parâmetros ausentes, repetidos, malformados, não suportados ou fora dos limites.
 - **503:** cache ausente, vencido ou com data futura; tente novamente após 60 segundos. Nenhuma solicitação atualiza o cache.
 - **Limitações:** aplica uma tarifa de referência a todo o uso informado; dias não representam um ciclo de faturamento datado. Sem bandeiras, impostos, custo de disponibilidade, demanda, descontos ou outros encargos; não é a fatura final. Potência e uso reais podem variar. Fonte: [tarifas de aplicação ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
+
+## Projeção de consumo mensal
+
+`GET /tarifas/consumo/projecao` extrapola o consumo acumulado observado desde o início do ciclo de faturamento, considerando uma média diária constante. Serve, por exemplo, para um medidor IoT ou aplicativo que acompanha quanto já foi consumido no ciclo. Não é uma previsão estatística.
+
+| Parâmetro obrigatório | Significado |
+|---|---|
+| `cnpj` | CNPJ exato da distribuidora, 14 dígitos ou máscara padrão |
+| `data` | Data de referência da tarifa, AAAA-MM-DD, não futura (Brasília) |
+| `inicio_ciclo` | Primeiro dia completo do ciclo e da observação |
+| `fim_ciclo` | Último dia do ciclo, inclusivo; pode ser futuro |
+| `fim_observacao` | Último dia completo já observado, inclusivo, dentro do ciclo e não futuro |
+| `consumo_kwh` | Consumo acumulado em kWh desde o início até o fim da observação, 0–1000000, até três casas decimais |
+
+Todas as datas usam AAAA-MM-DD e são inclusivas; o ciclo admite 1–62 dias (limite da API, não regra regulatória). Use ponto decimal, sem notação exponencial e apenas um valor por parâmetro. Exemplo: 100 kWh em 10 dias de um ciclo de 31 dias de janeiro de 2025.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100'
+```
+
+Resultado com a captura oficial de 28/12/2026: 10 kWh/dia, 21 dias restantes, 310 kWh projetados e R$ 230,44 (TE 0,39062 + TUSD 0,35274 R$/kWh; REH 3.406/2024). A resposta contém `estimativa_completa`, `dados` com datas, dias, consumo observado, `media_diaria_kwh`, `consumo_projetado_kwh`, situação, quantidade de registros, tarifa original, `te_tusd`, `valor_estimado` e moeda, além de `metodologia` e `fonte`. Veja o [JSON completo e esquema no Swagger](https://tarifas-energia-api.onrender.com/docs).
+
+- **Método:** média = consumo observado / dias observados; projeção = média × dias do ciclo. Consumo exibido com até três decimais, custo em reais com dois decimais; arredondamento ao mais próximo, meios afastados de zero. O custo usa a razão não arredondada.
+- **200:** tarifa exata B1 residencial convencional em R$/kWh na data de referência; se ausente ou ambígua, mantém a projeção e retorna tarifa, soma e custo nulos, mesmo para consumo zero.
+- **400:** parâmetro ausente, repetido, inválido, desconhecido ou fora dos limites.
+- **503:** cache histórico indisponível, vencido ou com data futura; `Retry-After: 60`. Sem forçar atualização.
+- **Limites:** pressupõe consumo diário constante e uma única tarifa de referência para todo o ciclo, não prevê variação de consumo ou tarifas futuras. Não inclui bandeiras, impostos, consumo mínimo, descontos ou demais cobranças; não equivale à fatura. Se a observação cobre todo o ciclo, a projeção coincide com o consumo observado. Fonte: [tarifas de aplicação ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
 
 ## Simulação de tarifa branca
 

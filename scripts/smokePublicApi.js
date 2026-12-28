@@ -28,6 +28,7 @@ for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Objec
  if(op.operationId==='compareDistributors')assert.deepEqual(val.dados.map(x=>x.te_tusd),[0.74336,0.66061]);
  if(op.operationId==='simulateWhiteTariff')assert.equal(val.valores_estimados.branca,216.95);
  if(op.operationId==='estimateEquipmentConsumption'){assert.equal(val.dados.consumo_kwh,288);assert.equal(val.dados.valor_estimado,214.09);}
+ if(op.operationId==='projectMonthlyConsumption'){assert.equal(val.dados.dias_observados,10);assert.equal(val.dados.dias_restantes,21);assert.equal(val.dados.consumo_projetado_kwh,310);assert.equal(val.dados.valor_estimado,230.44);}
  if(op.operationId==='batchTariffLookup')assert.equal(val.lote_completo,true);
  ok(op.operationId);
 }
@@ -39,6 +40,12 @@ assert.equal((await get('/tarifas/historico?cnpj=x&data=2025-01-01')).status,400
 const newPath='/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30';
 for(const [suffix,label] of [['&dias=31','duplicate days'],['&unidade=R%24%2FkW','unsupported unit']]){const response=await get(newPath+suffix);assert.equal(response.status,400);assert.equal((await response.json()).sucesso,false);ok('equipment rejects '+label);}
 const missing=await get(newPath.replace('07522669000192','00000000000000'));assert.equal(missing.status,200);const m=await missing.json();assert.equal(m.dados.consumo_kwh,288);assert.equal(m.dados.valor_estimado,null);assert.equal(m.estimativa_completa,false);ok('equipment missing tariff remains null');
+const projectionPath='/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100';
+for(const [path,label] of [[projectionPath+'&consumo_kwh=1','duplicate consumption'],[projectionPath.replace('fim_observacao=2025-01-10','fim_observacao=2025-02-01'),'observation outside cycle']]){
+ const response=await get(path);assert.equal(response.status,400);assert.equal((await response.json()).sucesso,false);ok('projection rejects '+label);
+}
+const noRate=await get(projectionPath.replace('07522669000192','00000000000000'));assert.equal(noRate.status,200);const projected=await noRate.json();assert.equal(projected.dados.consumo_projetado_kwh,310);assert.equal(projected.dados.valor_estimado,null);assert.equal(projected.estimativa_completa,false);ok('projection missing tariff remains null');
+const complete=await get(projectionPath.replace('fim_observacao=2025-01-10','fim_observacao=2025-01-31'));assert.equal(complete.status,200);const completed=await complete.json();assert.equal(completed.dados.consumo_projetado_kwh,100);assert.equal(completed.dados.dias_restantes,0);ok('projection complete cycle');
 const client=new Client({name:'release-regression',version:'1.0.0'});
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(root+'/mcp')));
