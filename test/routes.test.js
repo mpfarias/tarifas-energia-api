@@ -4,6 +4,7 @@ import express from 'express';
 import routes from '../routes/distribuidoras.routes.js';
 import { saoPauloDate } from '../services/tariffModel.js';
 import flags from '../data/bandeiras.js';
+import { SOURCE } from '../services/advancedTariffService.js';
 test('HTTP endpoints: status, input validation, estimates and expired tariffs', async () => {
   const today=saoPauloDate();
   const month=today.slice(0,7);
@@ -41,5 +42,17 @@ test('unloaded tariff cache returns 503, not false distributor 404', async () =>
   try {
     const res = await fetch('http://127.0.0.1:' + server.address().port + '/distribuidoras/estado/DF');
     assert.equal(res.status, 503); assert.equal(res.headers.get('retry-after'), '60');
+  } finally { await new Promise(r => server.close(r)); }
+});
+
+test('CSV source is the configured official import URL even with no tariff cache', async () => {
+  global.cachedDistribuidoras = [];
+  const app = express(); app.use('/distribuidoras', routes);
+  const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
+  try {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/distribuidoras/atualizar/csv-url');
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { sucesso: true, dados: { url: SOURCE } });
+    assert.deepEqual(global.cachedDistribuidoras, []);
   } finally { await new Promise(r => server.close(r)); }
 });
