@@ -20,6 +20,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
+- Simulação de tarifa branca em comparação com a convencional.
 - Comparação de TE/TUSD homologadas entre distribuidoras na mesma data e categoria.
 - Evolução histórica de tarifas por período com indicação de lacunas e sobreposições.
 - Consulta histórica de TE/TUSD por CNPJ da distribuidora e data de vigência.
@@ -49,6 +50,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
+| GET | `/tarifas/simulacao/branca` | Simula TE/TUSD branca versus convencional com kWh explícito por posto |
 | GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Consulta histórico de TE/TUSD homologadas por data |
@@ -528,6 +530,153 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
 - **HTTP 200:** uma entrada por CNPJ solicitado. `encontrado` significa exatamente um registro correspondente; `te_tusd` é a soma com sinal dos componentes oficiais TE e TUSD arredondada a oito casas decimais na unidade solicitada. Ausências retornam `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros`. Múltiplos registros distintos retornam `multiplos_registros`; consulte o endpoint histórico para todos os candidatos. Entradas ausentes ou ambíguas possuem `tarifa` e `te_tusd` nulos, nunca uma tarifa presumida. `comparacao_completa` é verdadeiro somente quando cada CNPJ solicitado tem exatamente uma correspondência.
 - **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`. Utiliza o mesmo [conjunto oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), atualização diária, captura de inicialização, metadados de fonte e cabeçalhos de proveniência do endpoint histórico. Não realiza download por requisição.
 - **Limitações:** comparação informativa apenas dos componentes homologados, não um ranking, conta final, impostos, bandeiras, subsídios, consumo real ou recomendação de troca de distribuidora. Não presume elegibilidade ou cobertura territorial. Categorias e unidades diferentes não podem ser misturadas em uma solicitação. Os endpoints existentes permanecem inalterados.
+
+## Simulação de tarifa branca
+
+`GET /tarifas/simulacao/branca` compara, sem alterar estado, a tarifa branca horária e a tarifa convencional padrão para o mesmo consumo informado, distribuidora, categoria e data de vigência.
+
+| Parâmetro (todos obrigatórios) | Significado |
+|---|---|
+| `cnpj` | Um CNPJ exato da distribuidora (14 dígitos ou máscara padrão) |
+| `data` | Data de referência não futura (AAAA-MM-DD, Brasília) |
+| `classe`, `subclasse`, `subgrupo` | Categoria exata; subgrupos B1, B2 ou B3 |
+| `ponta_kwh`, `intermediario_kwh`, `fora_ponta_kwh` | Consumo explícito por posto, em kWh, 0–1.000.000 cada, até três casas decimais com ponto; total deve ser positivo |
+
+Todos os parâmetros aceitam um único valor. Quem realiza a consulta deve distribuir o consumo nos postos corretos da distribuidora, considerando fins de semana e feriados nacionais conforme a [ANEEL](https://www.gov.br/aneel/pt-br/assuntos/tarifas/tarifa-branca). Não presume horários nem elegibilidade. A unidade fixa é R$/kWh. O índice histórico deve conter exatamente um registro `Branca` para cada posto `Ponta`, `Intermediário`, `Fora ponta` e um registro `Convencional` para `Não se aplica`, inclusive quando um posto tiver consumo zero.
+
+Exemplo: 300 kWh da Neoenergia Brasília, residencial B1 convencional versus branca, em 1º de janeiro de 2025.
+
+```bash
+curl -G 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca' \
+  --data-urlencode 'cnpj=07522669000192' \
+  --data-urlencode 'data=2025-01-01' \
+  --data-urlencode 'classe=Residencial' \
+  --data-urlencode 'subclasse=Residencial' \
+  --data-urlencode 'subgrupo=B1' \
+  --data-urlencode 'ponta_kwh=30' \
+  --data-urlencode 'intermediario_kwh=30' \
+  --data-urlencode 'fora_ponta_kwh=240'
+```
+
+Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
+
+```json
+{
+  "sucesso": true,
+  "simulacao_completa": true,
+  "consumo_total_kwh": 300,
+  "postos": [
+    {
+      "posto": "ponta",
+      "consumo_kwh": 30,
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Branca",
+        "posto": "Ponta",
+        "unidade": "R$/kWh",
+        "te": 0.60708,
+        "tusd": 0.65422,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 1.2613
+    },
+    {
+      "posto": "intermediario",
+      "consumo_kwh": 30,
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Branca",
+        "posto": "Intermediário",
+        "unidade": "R$/kWh",
+        "te": 0.37094,
+        "tusd": 0.46269,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.83363
+    },
+    {
+      "posto": "fora_ponta",
+      "consumo_kwh": 240,
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Branca",
+        "posto": "Fora ponta",
+        "unidade": "R$/kWh",
+        "te": 0.37094,
+        "tusd": 0.27116,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.6421
+    }
+  ],
+  "tarifa_convencional": {
+    "situacao": "encontrado",
+    "registros_correspondentes": 1,
+    "tarifa": {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.39062,
+      "tusd": 0.35274,
+      "inicio_vigencia": "2024-10-22",
+      "fim_vigencia": "2025-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+    },
+    "te_tusd": 0.74336
+  },
+  "valores_estimados": {
+    "branca": 216.95,
+    "convencional": 223.01,
+    "diferenca_convencional_menos_branca": 6.06,
+    "moeda": "BRL"
+  },
+  "metodologia": "Consumo por posto × (TE + TUSD); convencional sobre o mesmo consumo total. Sem tributos, bandeiras ou demais cobranças.",
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2025-01-01",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **Cálculo:** branca = soma de kWh × (TE + TUSD) nos três postos; convencional = kWh total × (TE + TUSD) da tarifa convencional. Cada total é arredondado uma única vez aos centavos (empates para longe de zero) com aritmética decimal inteira. A diferença é convencional menos branca usando os dois totais arredondados; positiva indica componentes homologados estimados menores na branca, negativa indica maiores. Não é uma previsão de economia na conta final.
+- **HTTP 200:** `simulacao_completa` é verdadeiro somente quando as quatro tarifas são únicas. Registros oficiais, resoluções, vigências, contagens e situações individuais são preservados. Tarifas ausentes ou ambíguas usam as mesmas situações dos endpoints histórico e de comparação; `multiplos_registros` indica correspondências concorrentes. Em qualquer caso incompleto, os três valores monetários estimados são nulos, nunca presumidos.
+- **HTTP 400:** parâmetros inválidos/repetidos/desconhecidos, ausências, data inválida, subgrupo não suportado ou consumo fora dos limites. **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`.
+- **Fonte:** mesmo [conjunto oficial validado de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), cache histórico, atualização diária, captura de inicialização e cabeçalhos de proveniência de `/tarifas/historico`. Sem download por requisição. Consulte os [postos tarifários da ANEEL](https://www.gov.br/aneel/pt-br/assuntos/tarifas/entenda-a-tarifa/postos-tarifarios).
+- **Limitações:** estimativa apenas dos componentes homologados TE/TUSD; não inclui tributos, bandeiras, subsídios, custo mínimo de disponibilidade, iluminação pública, rateio pelo período de faturamento, decisão de elegibilidade ou recomendação de adesão. Todo consumo informado é avaliado na data solicitada, não pela média de mudanças tarifárias. As rotas existentes permanecem inalteradas.
 
 ## Exemplo de requisição
 
