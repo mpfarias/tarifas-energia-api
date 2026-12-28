@@ -1,6 +1,8 @@
 
 # Brazilian Electricity Tariffs API
 
+**English** | [Português (Brasil)](README.pt-BR.md)
+
 A REST API for accessing Brazilian electricity tariff data, querying electricity distributors, and estimating energy consumption costs.
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)

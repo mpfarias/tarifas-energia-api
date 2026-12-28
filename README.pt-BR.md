@@ -1,0 +1,452 @@
+# API Brasileira de Tarifas de Energia Elétrica
+
+[English version](README.md) | **Português (Brasil)**
+
+API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar distribuidoras e estimar custos de consumo de energia.
+
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
+![REST API](https://img.shields.io/badge/Architecture-REST%20API-blue)
+![Version](https://img.shields.io/badge/Version-1.0.0-green)
+
+## Visão geral
+
+A API Brasileira de Tarifas de Energia Elétrica oferece acesso estruturado às informações tarifárias a partir dos dados da Agência Nacional de Energia Elétrica (ANEEL).
+
+O projeto foi desenvolvido para facilitar a integração desses dados e apoiar aplicações de monitoramento energético, análise de consumo e estimativa de custos.
+
+## Funcionalidades
+
+- Busca de distribuidoras de energia elétrica pelo nome.
+- Filtro de distribuidoras por unidade federativa.
+- Consulta histórica de TE/TUSD por CNPJ da distribuidora e data de vigência.
+- Busca avançada de tarifas vigentes por classe, subclasse, subgrupo, modalidade, distribuidora, UF, posto tarifário e unidade.
+- Consulta de distribuidoras observadas pelo código IBGE do município.
+- Informações tarifárias armazenadas em cache.
+- Consulta da bandeira tarifária atual.
+- Identificação de distribuidoras por CNPJ, nomes oficiais observados e slugs legados.
+- Estimativa de custos de consumo de energia.
+- Processamento de dados CSV.
+- Respostas da API REST em JSON.
+
+## Tecnologias utilizadas
+
+| Tecnologia | Finalidade |
+|---|---|
+| JavaScript | Desenvolvimento da aplicação |
+| Node.js | Ambiente de execução do servidor |
+| Express.js | Framework de API REST |
+| Axios | Requisições HTTP e integração com dados externos |
+| CSV Parser | Processamento de arquivos CSV |
+| Nodemon | Ambiente de desenvolvimento |
+
+## Endpoints da API
+
+| Método | Endpoint | Descrição |
+|---|---|---|
+| GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
+| GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
+| GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Consulta histórico de TE/TUSD homologadas por data |
+| GET | `/tarifas/filtro` | Pesquisa tarifas oficiais de aplicação vigentes com paginação |
+| GET | `/distribuidoras/status` | Consulta status da API |
+| GET | `/distribuidoras/bandeira/atual` | Consulta bandeira tarifária atual |
+| GET | `/distribuidoras/cache` | Consulta distribuidoras armazenadas em cache |
+| GET | `/distribuidoras/slugs` | Lista identificadores de distribuidoras |
+| GET | `/distribuidoras/selecionaveis` | Lista distribuidoras selecionáveis |
+| GET | `/distribuidoras/buscar?nome=NAME` | Busca distribuidoras por nome |
+| GET | `/distribuidoras/estado/:uf` | Filtra distribuidoras por UF |
+| GET | `/distribuidoras/:slug` | Consulta uma distribuidora específica |
+| POST | `/distribuidoras/projecao` | Estima custos de consumo de energia |
+
+## Identificação de distribuidoras
+
+`GET /identificadores/distribuidoras?identificador=VALUE` identifica uma única distribuidora pelo CNPJ exato (14 dígitos, inclusive zeros à esquerda, ou com a máscara padrão), sigla/nome ou razão social oficial, ou slug legado. O parâmetro de consulta é obrigatório, aceita uma única string de até 256 caracteres e não pode ser repetido. A comparação textual ignora maiúsculas, minúsculas, acentos e sequências de pontuação/espaçamento; a correspondência é exata após a normalização, não por prefixo, substring ou aproximação. Uma entrada exclusivamente numérica deve ser um CNPJ. O CNPJ é um identificador observado nas fontes, não uma validação cadastral independente.
+
+Exemplos (codifique nomes e pontuação para uso na URL):
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=02341470000144'
+curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=Roraima%20Energia'
+curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=ambar-roraima'
+```
+
+Exemplo de resposta das capturas de 28 de dezembro de 2026 (metadados das fontes e aliases podem mudar):
+
+```json
+{
+  "sucesso": true,
+  "dados": {
+    "cnpj": "02341470000144",
+    "nomes_tarifarios": [
+      "Âmbar Roraima"
+    ],
+    "razao_social_indger": "RORAIMA ENERGIA S.A.",
+    "aliases": [
+      {
+        "nome": "RORAIMA ENERGIA S.A.",
+        "fontes": [
+          "indger_razao_social"
+        ]
+      },
+      {
+        "nome": "Roraima Energia",
+        "fontes": [
+          "indger_sigla"
+        ]
+      },
+      {
+        "nome": "ambar-roraima",
+        "fontes": [
+          "slug_legado"
+        ]
+      },
+      {
+        "nome": "Âmbar Roraima",
+        "fontes": [
+          "cache_residencial",
+          "tarifa_vigente"
+        ]
+      }
+    ],
+    "slugs_legados": [
+      "ambar-roraima"
+    ],
+    "tarifa_vigente_disponivel": true
+  },
+  "fonte": {
+    "tarifas": {
+      "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+      "data_coleta": "2026-12-28",
+      "data_geracao": "2026-12-28",
+      "vigencia_em": "2026-12-28"
+    },
+    "indger": {
+      "url": "https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao",
+      "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+      "competencia": "2026-10",
+      "data_geracao": "2026-12-05"
+    },
+    "cache_residencial": {
+      "data_coleta": "2026-12-25"
+    }
+  }
+}
+```
+
+- **200:** um CNPJ correspondente; `dados` inclui nomes tarifários vigentes, razão social do INDGER (pode ser nula), aliases e respectivas fontes, além dos slugs residenciais legados utilizáveis e inequívocos. `tarifa_vigente_disponivel` indica a existência de tarifa de aplicação comum vigente na cobertura compatível com a base avançada, não a disponibilidade de todas as categorias.
+- **400:** identificador inválido, ausente ou repetido, ou parâmetro de consulta não suportado.
+- **404:** nenhuma correspondência nas fontes consultadas (isso não significa que a entidade não exista).
+- **409:** alias ambíguo; `candidatos` contém todos os CNPJs correspondentes e suas evidências, ordenados por CNPJ. Repita a consulta com um CNPJ candidato. Não há seleção automática.
+- **503:** captura tarifária avançada ausente, desatualizada (mais de sete dias) ou sem registros vigentes. Tente novamente após 60 segundos.
+- **Fontes:** [tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica) (somente registros vigentes, do cache tarifário avançado); [dados comerciais do INDGER da ANEEL](https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao) (competência da captura municipal, incluindo siglas e razões sociais observadas); e cache residencial existente, quando atualizado. Todos os cruzamentos utilizam o CNPJ exato. A resposta informa separadamente as datas das fontes, e os cabeçalhos tarifários descrevem o cache avançado.
+- **Limitações:** não há aliases inventados nem fusões presumidas; nomes anteriores são apenas aqueles observados na captura disponível do INDGER, não um cadastro histórico completo. Marcadores genéricos como “Não Informado” não são aliases. Uma distribuidora observada no INDGER pode não ter tarifa vigente compatível. `slugs_legados` vazio significa que não há slug residencial atual, inequívoco e verificado em cache atualizado; utilize o CNPJ neste endpoint, não nas rotas legadas de slug. Os endpoints legados e a geração de slugs permanecem inalterados. A atribuição dos dados de origem sujeitos à ODbL é preservada na resposta.
+
+## Consulta de distribuidoras por município
+
+`GET /municipios/:codigoIbge/distribuidoras` retorna distribuidoras com quantidade positiva de unidades consumidoras ativas informadas para o município solicitado nos dados comerciais do INDGER da ANEEL. O parâmetro de rota deve conter o código IBGE do município com sete dígitos; não são necessários parâmetros de consulta. O nome e a UF do município vêm diretamente do IBGE; os nomes, CNPJs e quantidades das distribuidoras vêm da ANEEL. Não há busca aproximada de nomes ou inferência de cobertura.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras'
+```
+
+Exemplo de resposta da captura inicial publicada:
+
+```json
+{
+  "sucesso": true,
+  "dados": {
+    "codigo_ibge": "5300108",
+    "nome": "Brasília",
+    "uf": "DF",
+    "distribuidoras": [{
+      "cnpj": "07522669000192",
+      "nome": "Neoenergia Brasília",
+      "razao_social": "NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.",
+      "unidades_consumidoras_ativas": 1291304
+    }],
+    "situacao": "unica_observada"
+  },
+  "fonte": {
+    "aneel": "https://dadosabertos.aneel.gov.br/dataset/indger-indicadores-gerenciais-da-distribuicao",
+    "recurso": "fd10c9d4-cb76-4020-a322-e79afb13eaf7",
+    "ibge": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado",
+    "competencia": "2026-10",
+    "consultado_em": "2026-12-28",
+    "geracao_aneel": "2026-12-05",
+    "metodologia": "Unidades consumidoras ativas positivas informadas no INDGER; cobertura observada, não perímetro legal de concessão."
+  }
+}
+```
+
+- **HTTP 200:** código municipal válido, com `unica_observada`, `multiplas_observadas` ou `sem_registros` (lista vazia de distribuidoras). Múltiplas distribuidoras são retornadas em ordem crescente de CNPJ, nunca selecionadas automaticamente por porte ou nome. Por exemplo, `4219002` (Urussanga, SC) tem múltiplas prestadoras observadas.
+- **HTTP 400:** código malformado; **HTTP 404:** código de sete dígitos ausente da referência IBGE. A consulta é independente do cache tarifário em tempo real e não dispara requisições externas.
+- **Cobertura:** unidades consumidoras ativas observadas, não perímetro legal de concessão ou confirmação de atendimento a um imóvel específico. Uma única distribuidora observada não garante exclusividade; lista vazia não significa ausência de fornecimento de energia. Este endpoint não retorna tarifas nem determina a distribuidora de um consumidor individual. Utilize o CNPJ para comparar registros tarifários na pesquisa separada.
+- **Fonte e atualização:** a captura versionada no repositório é construída a partir de uma única competência, sem misturar períodos. Captura inicial: 5.571 municípios IBGE, 5.557 com observações, 6.192 observações incluídas em 98 distribuidoras e 522 municípios com múltiplas observações. Dos 6.199 registros de origem de outubro de 2026, seis informavam zero unidades ativas e um não tinha código IBGE correspondente (1403205). Novembro tinha inicialmente apenas 76 registros e não foi promovido. As datas das fontes acompanham cada resposta.
+- **Licenciamento dos dados:** os dados INDGER da ANEEL estão disponíveis sob a [Open Data Commons Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/); a atribuição à ANEEL e ao IBGE é preservada na base e nas respostas. A licença MIT do repositório cobre o código da aplicação, não substitui os termos dos dados de origem.
+
+### Atualização da captura municipal
+
+A consulta utiliza uma captura local versionada, não atualização geográfica automática em tempo real. Durante a manutenção mensal, confirme que a competência está substancialmente preenchida antes de atualizar. Execute:
+
+```bash
+node scripts/updateMunicipalitySnapshot.js 2026-10
+npm test
+```
+
+Substitua a data pela competência verificada. O script baixa dados oficiais do IBGE e do INDGER, verifica paginação completa, cruzamentos exatos, quantidades numéricas e duplicidades, e rejeita cobertura inferior a 90% dos códigos IBGE ou regressões substanciais em relação à captura anterior. Revise o diff, quantidades, códigos sem correspondência, data e fonte antes do commit. Não promova competências parciais apenas por serem mais recentes. Os endpoints legados de distribuidoras e tarifas permanecem inalterados.
+
+## Busca avançada de tarifas
+
+`GET /tarifas/filtro` — endpoint público somente leitura, independente do cache residencial legado. Todos os parâmetros são opcionais e combinados por E lógico (AND).
+
+| Parâmetro | Significado / padrão |
+|---|---|
+| `uf` | Sigla de duas letras da UF, conforme cobertura observada |
+| `distribuidora` | Nome parcial da distribuidora |
+| `classe` | Rótulo exato da classe ANEEL, por exemplo, `Residencial` |
+| `subclasse` | Rótulo exato da subclasse ANEEL, por exemplo, `Residencial` ou `Baixa Renda` |
+| `subgrupo` | Subgrupo exato, por exemplo, `B1`, `B2`, `A4` |
+| `modalidade` | Modalidade exata, por exemplo, `Convencional`, `Branca`, `Azul`, `Verde` |
+| `posto` | Posto tarifário exato, por exemplo, `Ponta`, `Fora ponta`, `Intermediário` |
+| `unidade` | `R$/kWh` ou `R$/kW` (codifique caracteres especiais na URL) |
+| `pagina` | Inteiro de 1 a 10000; padrão 1 |
+| `limite` | Inteiro de 1 a 100; padrão 50 |
+
+As comparações textuais ignoram diferenças de maiúsculas/minúsculas e acentos. Os rótulos seguem a base oficial; valores textuais válidos desconhecidos não retornam correspondências. Campos omitidos não restringem resultados. Os registros são ordenados de forma determinística por distribuidora, CNPJ e demais campos retornados. Registros idênticos são deduplicados; períodos de vigência, subclasses, resoluções e postos tarifários distintos permanecem separados. A paginação é consistente dentro da mesma versão do cache; verifique `fonte.data_coleta` caso o cache mude entre páginas.
+
+Exemplo:
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&subclasse=Residencial&modalidade=Branca&posto=Ponta&limite=1'
+```
+
+Exemplo de resposta da captura ANEEL de 28 de dezembro de 2026 (valores e metadados mudam com atualizações oficiais):
+
+```json
+{
+  "sucesso": true,
+  "dados": [{
+    "distribuidora": "Neoenergia Brasília",
+    "cnpj": "07522669000192",
+    "estados": ["DF"],
+    "referencia_estados": "2026-10",
+    "classe": "Residencial",
+    "subclasse": "Residencial",
+    "subgrupo": "B1",
+    "modalidade": "Branca",
+    "posto": "Ponta",
+    "unidade": "R$/kWh",
+    "te": 0.57483,
+    "tusd": 0.8669,
+    "inicio_vigencia": "2026-10-22",
+    "fim_vigencia": "2027-10-21",
+    "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.614, DE 22 DE OUTUBRO DE 2026"
+  }],
+  "paginacao": {"pagina": 1, "limite": 1, "total": 1, "total_paginas": 1},
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2026-12-28"
+  }
+}
+```
+
+- **Cobertura:** [base oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), registros comuns de consumo (`DscDetalhe` e `SigAgenteAcessante` iguais a `Não se aplica`); exclui geração, SCEE, APE, outras categorias de detalhe especial, tarifas de base econômica e unidades não suportadas. Inclui rótulos de tarifas convencionais, horárias e sociais quando publicados, mas não calcula descontos ou elegibilidade.
+- **Unidades:** valores oficiais em R$/MWh são divididos por 1.000; tarifas de demanda em R$/kW permanecem inalteradas. TE e TUSD são valores oficiais separados, com sinal (alguns componentes de tarifas sociais podem ser negativos). Não some tarifas de demanda e energia nem as trate como preços finais com impostos, taxas ou bandeiras. Resolução oficial ausente é retornada como null; nenhuma resolução é inferida. Cobertura estadual desconhecida é uma lista vazia.
+- **Vigência:** início e fim inclusivos no fuso horário de Brasília. Este endpoint não fornece tarifas históricas. O cache alimentado por leitura contínua do CSV é atualizado na inicialização e a cada 24 horas, com nova tentativa em um minuto após falha; um cache previamente validado pode ser utilizado por até sete dias corridos, respeitando a vigência na data atual. Tarifas com início nos sete dias seguintes são mantidas internamente para lidar com mudanças de data. A resposta expõe datas de coleta e geração da base; `X-Tariff-Source` identifica o CSV em tempo real (`aneel-csv`) ou a captura versionada de inicialização (`aneel-snapshot`), e `X-Tariff-Data-Date` identifica sua data de coleta. A captura oficial validada de inicialização é utilizável por até sete dias corridos, com as mesmas verificações de vigência por registro; dados em tempo real a substituem atomicamente. Durante a manutenção, execute `node scripts/updateAdvancedTariffSnapshot.js` e `npm test` para atualizar a captura pelo menos semanalmente, após verificar a fonte e o diff. A captura inicial é datada de 2026-12-28.
+- **Erros:** HTTP 400 para parâmetros inválidos, desconhecidos ou repetidos; HTTP 200 com lista `dados` vazia quando não há correspondência ou a página está fora do intervalo; HTTP 503 com `Retry-After` se o cache separado estiver indisponível ou vencido. Importações malsucedidas não substituem um cache válido. Nenhuma requisição pública dispara download da fonte.
+- **Compatibilidade:** os endpoints existentes `/distribuidoras/*` mantêm seu comportamento residencial B1 convencional, campos e metodologia de projeção.
+
+## Consulta histórica de tarifas (TE/TUSD)
+
+`GET /tarifas/historico` retorna registros oficiais de tarifas de aplicação cujo intervalo de vigência inclui a data solicitada (ambos os limites inclusivos). O cruzamento dos resultados é feito pelo CNPJ exato de 14 dígitos, não por um nome de distribuidora que pode ter mudado. Use a identificação de distribuidoras para obter o CNPJ quando necessário.
+
+| Parâmetro | Obrigatório | Descrição |
+|---|---|---|
+| `cnpj` | Sim | 14 dígitos (inclusive zeros à esquerda) ou CNPJ com máscara padrão |
+| `data` | Sim | Data de calendário válida, ISO AAAA-MM-DD, sem datas futuras (horário de Brasília) |
+| `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto` | Não | Rótulos oficiais exatos, sem distinção de maiúsculas/minúsculas ou acentos |
+| `unidade` | Não | R$/kWh (energia) ou R$/kW (demanda) |
+| `pagina`, `limite` | Não | Inteiros positivos: padrões 1 e 50; máximos 10000 e 100 |
+
+É aceito apenas um valor por parâmetro. Parâmetros desconhecidos, formatos de CNPJ inválidos, datas inválidas ou futuras e paginação inválida retornam HTTP 400. Não é atribuída cobertura geográfica atual aos registros históricos.
+
+Exemplo: tarifa residencial B1 convencional da Neoenergia Brasília em 1º de junho de 2024:
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=07522669000192&data=2024-06-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional'
+```
+
+Exemplo da base oficial coletada em 28 de dezembro de 2026:
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.41294,
+      "tusd": 0.35326,
+      "inicio_vigencia": "2023-10-22",
+      "fim_vigencia": "2024-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.276, DE 17 DE OUTUBRO DE 2023"
+    }
+  ],
+  "situacao": "encontrado",
+  "paginacao": {"pagina": 1, "limite": 50, "total": 1, "total_paginas": 1},
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2024-06-01",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **Fonte:** [base de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), [dicionário de dados](https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/2d3478e0-8aa0-4cd4-81a7-5f8967cd8804/download/dd-tarifas-por-distribuidora.pdf), [exemplo de Resolução Homologatória 3.276/2023](https://www2.aneel.gov.br/cedoc/reh20233276.pdf). Cada registro preserva a resolução de origem.
+- **Unidades e cobertura:** os mesmos filtros de tarifas comuns de aplicação da busca avançada de tarifas vigentes; TE e TUSD em R$/MWh são divididas por 1.000; tarifas de demanda em R$/kW permanecem inalteradas. Inclui componentes tarifários oficiais negativos quando publicados; exclui categorias de detalhe especial, tarifas de base econômica, geração e unidades não suportadas. Não calcula contas finais, bandeiras, impostos, custos mínimos, descontos ou elegibilidade.
+- **Cobertura histórica:** 90.416 registros distintos que atendem aos critérios, referentes a 115 CNPJs na captura de 28 de dezembro de 2026. A primeira e a última vigência observadas são limites globais da base, não garantia de cobertura contínua para qualquer distribuidora. Podem existir registros com fim de vigência futuro, mas datas futuras de consulta são rejeitadas. É utilizada a revisão publicada mais recente da base; a API não recria o que era conhecido em uma data de publicação passada.
+- **Registros ausentes e sobrepostos:** HTTP 200 com lista vazia e `situacao` igual a `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros` quando não há dados elegíveis; isso não significa tarifa zero. Uma página além dos resultados é vazia e mantém o total original. Duplicidades exatas são removidas; registros/resoluções distintos com vigências sobrepostas são preservados, sem seleção ou soma arbitrária. Filtre e examine a resolução e a vigência antes de usar qualquer resultado.
+- **Atualização:** o índice histórico é construído a partir do mesmo fluxo diário limitado do CSV oficial utilizado pelo cache tarifário avançado. Não baixa dados por requisição. Importações incompletas, inválidas ou com regressão substancial são rejeitadas; um índice previamente validado em memória é mantido por até sete dias. Na inicialização, uma captura oficial compactada e validada (`data/tarifas-historicas-snapshot.txt`) é aceita somente se coletada nos últimos sete dias; a importação diária em tempo real a substitui atomicamente. Se não houver captura recente nem importação completa em tempo real, o endpoint histórico retorna HTTP 503 com `Retry-After: 60`. Os endpoints de tarifas vigentes mantêm sua contingência separada. O agendador existente repete importações malsucedidas. Atualize a captura histórica versionada como parte da manutenção usando `node scripts/updateHistoricalTariffSnapshot.js` e revise a data oficial de geração, cobertura, quantidade de registros e validação de ida e volta antes do commit.
+- **Cabeçalhos:** `X-Tariff-Source` é `aneel-csv` (importação em tempo real) ou `aneel-snapshot` (captura de inicialização validada); `X-Tariff-Data-Date` informa a data real de coleta. Nenhuma alteração nos endpoints ou tarifas existentes.
+
+## Exemplo de requisição
+
+### Estimativa de custo de energia
+
+`POST /distribuidoras/projecao`
+
+Corpo da requisição:
+
+```json
+{
+  "consumo_kwh": 100,
+  "distribuidora_slug": "neoenergia-brasilia"
+}
+```
+
+A API processa o consumo e as informações da distribuidora fornecidos para estimar os custos de energia elétrica.
+
+## Como começar
+
+### Pré-requisitos
+
+- Node.js
+- npm
+- Git
+
+### Instalação
+
+```bash
+git clone https://github.com/mpfarias/tarifas-energia-api.git
+cd tarifas-energia-api
+npm install
+```
+
+### Iniciar a aplicação
+
+```bash
+npm start
+```
+
+Endereço local padrão:
+
+```text
+http://localhost:3000
+```
+
+### Modo de desenvolvimento
+
+```bash
+npm run dev
+```
+
+### Inicializar o cache de dados
+
+A aplicação carrega o cache na inicialização e o atualiza a cada hora. Requisições simultâneas de atualização compartilham um download; em caso de falha da fonte, o cache anterior carregado com sucesso é mantido até a próxima tentativa, dentro dos limites de vigência e atualização definidos. O endpoint existente de inicialização manual permanece disponível para desenvolvimento local:
+
+```text
+GET /carregar-cache
+```
+
+## Metodologia tarifária e fontes oficiais
+
+- Endpoints legados de distribuidoras: somente tarifas de aplicação residenciais B1 convencionais (subclasse residencial comum, excluindo tarifas sociais e compensação de geração distribuída).
+- TE e TUSD são convertidas de R$/MWh para R$/kWh. As datas de vigência ativa são verificadas utilizando o fuso horário de Brasília.
+- `POST /distribuidoras/projecao` estima o consumo fornecido multiplicado por TE + TUSD + bandeira mensal. **Não é uma conta final:** impostos, iluminação pública e encargos de disponibilidade mínima específicos da ligação são excluídos.
+- `GET /distribuidoras/bandeira/historico` disponibiliza bandeiras mensais (captura inicial de janeiro de 2015 a dezembro de 2026, atualizada pela fonte oficial).
+- Dados oficiais: https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica e https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42.
+- A base tarifária da ANEEL não contém campo de UF. A API cruza o CNPJ com uma captura oficial dos dados comerciais INDGER de unidades consumidoras ativas por município IBGE (ver `data/distribuidoras-uf.json`). `estados` lista UFs observadas; `estado` é a única UF quando inequívoca, ou null. `referencia_estados` é a competência dos registros. O filtro por UF aceita cobertura em múltiplos estados. Esta é cobertura de atendimento observada, não o perímetro legal da concessão; CNPJs desconhecidos permanecem sem classificação geográfica. A captura deve ser atualizada separadamente quando a ANEEL publicar novos dados geográficos.
+
+## Testes
+
+Execute `npm ci` e `npm test` para testar agendamento, vigência tarifária, TE/TUSD, histórico de bandeiras e integração HTTP local, incluindo filtros tarifários avançados, separação de unidades, paginação, validação do CSV e disponibilidade do cache (não é necessário acesso às fontes externas).
+
+## Implantação
+
+URL de produção:
+
+https://tarifas-energia-api.onrender.com
+
+A disponibilidade pode variar conforme a hospedagem e os serviços de dados externos.
+
+## Aplicações possíveis
+
+- Monitoramento do consumo de energia.
+- Ferramentas de estimativa de custos de energia elétrica.
+- Integrações de automação residencial.
+- Soluções IoT de monitoramento energético.
+- Painéis de consumo residencial.
+- Projetos de integração de dados públicos.
+
+## Fonte de dados
+
+Agência Nacional de Energia Elétrica — ANEEL.
+
+https://www.gov.br/aneel/
+
+As informações tarifárias e os custos estimados podem diferir das contas de energia elétrica reais. Os resultados devem ser tratados como estimativas.
+
+## Competências de engenharia demonstradas
+
+- Desenvolvimento backend.
+- Projeto de APIs REST.
+- Integração de dados externos.
+- Processamento de dados CSV.
+- Cache de dados.
+- Projeto de endpoints de API.
+- Desenvolvimento em JavaScript e Node.js.
+
+## Licença
+
+Este projeto é licenciado sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE) para obter detalhes.
+
+## Autor
+
+**Marcelo Farias**
+
+Desenvolvedor de software com foco em inteligência artificial aplicada, automação, integração de sistemas e engenharia de software.
+
+- [LinkedIn](https://www.linkedin.com/in/mpfarias/)
+- [GitHub](https://github.com/mpfarias)
+- [Site profissional](https://www.marcelofarias.dev.br)
+
+### Resiliência a indisponibilidades da ANEEL
+
+O serviço inicializa a partir de uma captura verificada de tarifas de aplicação residenciais B1 da ANEEL (2026-12-25), quando disponível, e em seguida busca imediatamente os dados oficiais. Atualizações malsucedidas são repetidas após um minuto, enquanto as atualizações de rotina do cache residencial continuam a cada hora. Um cache tarifário é utilizável por no máximo sete dias corridos após a coleta e nunca além da vigência de cada tarifa. Respostas tarifárias incluem `X-Tariff-Source` e `X-Tariff-Data-Date`; dados indisponíveis retornam HTTP 503 com `Retry-After`, em vez de um HTTP 404 enganoso. A captura versionada deve ser atualizada a partir da base oficial ao menos semanalmente; ela não substitui os dados em tempo real.
+
+### Bandeiras anunciadas oficialmente e ainda não incorporadas à base de dados
+
+O anúncio da ANEEL de [23 de dezembro de 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirma bandeira verde para janeiro de 2027 (R$ 0/kWh). A contingência separada para a competência exata cobre esse mês caso esteja ausente da base de dados da ANEEL. A base oficial tem precedência, e o anúncio passa a integrar o endpoint histórico somente a partir da competência de vigência. Dezembro permanece como bandeira atual até janeiro começar no horário de Brasília; competências desconhecidas não são inferidas.
