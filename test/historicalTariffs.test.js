@@ -2,8 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import {Readable} from 'node:stream';
-import {mapAdvancedRow,parseAdvancedCSV,SOURCE} from '../services/advancedTariffService.js';
-import {createHistoricalCollector,parseHistoricalQuery,queryHistoricalTariffs} from '../services/historicalTariffModel.js';
+import {readFileSync} from 'node:fs';
+import {gzipSync,gunzipSync} from 'node:zlib';
+import {mapAdvancedRow,parseAdvancedCSV,encodeAdvancedSnapshot,SOURCE} from '../services/advancedTariffService.js';
+import {createHistoricalCollector,parseHistoricalQuery,queryHistoricalTariffs,decodeHistoricalSnapshot} from '../services/historicalTariffModel.js';
 import {createTarifasRouter} from '../routes/tarifas.routes.js';
 import {saoPauloDate} from '../services/tariffModel.js';
 
@@ -78,4 +80,20 @@ test('HTTP history contract and cold start availability',async()=>{
     h=undefined;const unavailable=await fetch(url+'?cnpj='+cnpj+'&data=2024-06-01');
     assert.equal(unavailable.status,503);assert.equal(unavailable.headers.get('retry-after'),'60');
   } finally {server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+
+test('startup snapshot validates full capture, freshness, field types and exact round-trip',()=>{
+  let data=build([raw]);
+  const packed={...encodeAdvancedSnapshot({...capture,rows:[...data.groups.values()].flatMap(g=>g.map(JSON.parse))}),version:1,sourceRows:1};
+  const encode=p=>gzipSync(JSON.stringify(p)).toString('base64');
+  const decoded=decodeHistoricalSnapshot(encode(packed),now,opts);
+  assert.equal(decoded.source,'aneel-snapshot');assert.deepEqual(decoded.groups,data.groups);
+  assert.equal(decodeHistoricalSnapshot(encode(packed),'2027-01-05',opts),null);
+  assert.throws(()=>decodeHistoricalSnapshot('invalid',now,opts));
+  const bad={...packed,records:[packed.records[0],packed.records[0]]};assert.throws(()=>decodeHistoricalSnapshot(encode(bad),now,opts));
+  const actual=readFileSync(new URL('../data/tarifas-historicas-snapshot.txt',import.meta.url),'utf8');
+  // Validate at the capture date to keep regression tests independent of wall-clock expiry.
+  const metadata=JSON.parse((gunzipSync(Buffer.from(actual.trim(),'base64'))).toString('utf8'));
+  const snapshot=decodeHistoricalSnapshot(actual,metadata.date);
+  assert.ok(snapshot.total>=80000);assert.ok(snapshot.groups.size>=100);
 });
