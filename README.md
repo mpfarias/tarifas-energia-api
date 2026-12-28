@@ -176,3 +176,7 @@ Software developer focused on applied AI, automation, systems integration, and s
 ### Resilience to ANEEL outages
 
 The service initializes from a verified ANEEL residential B1 application-tariff capture (2026-12-25) if available, then immediately fetches official data. Failed refreshes retry after one minute, while routine refreshes remain hourly. A tariff cache is usable for at most seven calendar days from retrieval and never beyond each tariff's validity. Tariff responses include `X-Tariff-Source` and `X-Tariff-Data-Date`; unavailable data returns HTTP 503 with `Retry-After` rather than a misleading 404. The committed snapshot should be refreshed from the official dataset at least weekly; it is not a replacement for live data.
+
+### Officially announced flags pending datastore ingestion
+
+The ANEEL announcement of [23 December 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirms green for January 2027 (R$0/kWh). The separate exact-month fallback covers that month if absent from the datastore. The datastore takes precedence, and the announcement enters the historical endpoint only from its effective month. December remains the current flag until January begins in Brasília time; unknown months are not inferred.

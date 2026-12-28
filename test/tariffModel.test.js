@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { selectResidential, officialFilters, estimateEnergy, decimal } from '../services/tariffModel.js';
-import { parseFlags } from '../services/flagModel.js';
-import flags from '../data/bandeiras.js';
+import { parseFlags, flagForMonth, effectiveFlagHistory } from '../services/flagModel.js';
+import flags, { announcedFlags } from '../data/bandeiras.js';
 const base = { ...officialFilters, SigAgente: 'Neoenergia Brasília', NumCNPJDistribuidora: '07522669000192',
   DatInicioVigencia: '2026-10-22', DatFimVigencia: '2027-10-21', VlrTE: '380,82', VlrTUSD: '453,47' };
 test('selects only current ordinary residential application tariffs', () => {
@@ -63,4 +63,18 @@ test('official startup snapshot is limited to current tariffs and seven days', a
   assert.ok(rows.every(row => row.inicio_vigencia <= date && row.fim_vigencia >= date));
   assert.equal(snapshotTariffs(shift(8)).length, 0);
   assert.equal(snapshotTariffs(shift(-1)).length, 0);
+});
+
+test('official January announcement bridges the datastore gap without predicting other months', () => {
+  const history = flags.filter(row => row.mes <= '2026-12');
+  const january = { mes: '2027-01', tipo: 'verde', valor_adicional_kwh: 0 };
+  assert.deepEqual(flagForMonth(history, announcedFlags, '2027-01'), january);
+  assert.deepEqual(flagForMonth(history, announcedFlags, '2026-12'), history.find(x => x.mes === '2026-12'));
+  assert.equal(flagForMonth(history, announcedFlags, '2027-02'), undefined);
+  assert.deepEqual(effectiveFlagHistory(history, announcedFlags, '2026-12'), history);
+  assert.deepEqual(effectiveFlagHistory(history, announcedFlags, '2027-01').at(-1), january);
+  const revised = { ...january, tipo: 'amarela', valor_adicional_kwh: 0.01885 };
+  const updated = [...history, revised];
+  assert.deepEqual(flagForMonth(updated, announcedFlags, '2027-01'), revised);
+  assert.deepEqual(effectiveFlagHistory(updated, announcedFlags, '2027-01'), updated);
 });

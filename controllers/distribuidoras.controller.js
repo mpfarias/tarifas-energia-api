@@ -1,4 +1,5 @@
-import bandeiras from '../data/bandeiras.js';
+import bandeiras, { announcedFlags } from '../data/bandeiras.js';
+import { flagForMonth, effectiveFlagHistory } from '../services/flagModel.js';
 import { isCurrent, saoPauloDate, estimateEnergy } from '../services/tariffModel.js';
 import { lerDistribuidorasCSVDireto, obterDistribuidorasCSV } from '../services/aneelService.js';
 
@@ -41,7 +42,7 @@ export const projetarConsumo = (req, res) => {
   }
 
   const mesAtual = saoPauloDate().slice(0, 7);
-  const bandeira = bandeiras.find(b => b.mes === mesAtual);
+  const bandeira = flagForMonth(bandeiras, announcedFlags, mesAtual);
   if (!bandeira) return res.status(503).json({ sucesso: false, erro: 'Bandeira tarifária indisponível para o mês atual.' });
 
   if (!isCurrent(dist)) return res.status(503).json({ sucesso: false, erro: 'Tarifa vigente indisponível.' });
@@ -121,7 +122,7 @@ export const buscarDistribuidorasPorNome = (req, res) => {
 
 export const obterBandeiraAtual = (req, res) => {
   const mesAtual = saoPauloDate().slice(0, 7);
-  const bandeira = bandeiras.find(b => b.mes === mesAtual);
+  const bandeira = flagForMonth(bandeiras, announcedFlags, mesAtual);
   if (!bandeira) return res.status(503).json({ sucesso: false, erro: 'Bandeira tarifária indisponível para o mês atual.' });
 
   res.json({ sucesso: true, dados: bandeira });
@@ -129,5 +130,5 @@ export const obterBandeiraAtual = (req, res) => {
 
 
 export const listarHistoricoBandeiras = (req, res) => {
-  res.json({ sucesso: true, dados: bandeiras });
+  res.json({ sucesso: true, dados: effectiveFlagHistory(bandeiras, announcedFlags, saoPauloDate().slice(0, 7)) });
 };

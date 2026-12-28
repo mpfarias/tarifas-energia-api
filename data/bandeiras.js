@@ -762,3 +762,10 @@ export default [
     "valor_adicional_kwh": 0
   }
 ];
+
+// Official announcement published 2026-12-23; January 2027 is not yet in
+// the ANEEL datastore as of 2026-12-28. The datastore takes precedence.
+// https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro
+export const announcedFlags = [
+  { mes: '2027-01', tipo: 'verde', valor_adicional_kwh: 0 },
+];

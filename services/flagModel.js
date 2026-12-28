@@ -18,3 +18,14 @@ export function parseFlags(rows) {
   }
   return [...result.values()].sort((a,b) => a.mes.localeCompare(b.mes));
 }
+
+// An explicitly announced month is an exact fallback, never a forecast.
+// Keep future announcements outside historical responses until effective.
+export function flagForMonth(history, announcements, month) {
+  return history.find(row => row.mes === month) ?? announcements.find(row => row.mes === month);
+}
+export function effectiveFlagHistory(history, announcements, month) {
+  return [...history, ...announcements.filter(row => row.mes <= month &&
+    !history.some(existing => existing.mes === row.mes))]
+    .sort((a, b) => a.mes.localeCompare(b.mes));
+}
