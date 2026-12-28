@@ -1,4 +1,6 @@
 import express from 'express';
+import tarifasRoutes from './routes/tarifas.routes.js';
+import { refreshAdvancedTariffs } from './services/advancedTariffService.js';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
 import { carregarDistribuidorasResidenciais, initializeTariffCache } from './services/cacheService.js';
 
@@ -10,6 +12,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use('/distribuidoras', distribuidorasRoutes);
+app.use('/tarifas', tarifasRoutes);
 
 app.get('/carregar-cache', async (req, res) => {
   try {
@@ -34,5 +37,6 @@ app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
   startCacheRefresh(carregarDistribuidorasResidenciais);
   startCacheRefresh(refreshFlags);
+  startCacheRefresh(refreshAdvancedTariffs, { intervalMs: 24 * 60 * 60 * 1000, retryMs: 15 * 60 * 1000 });
 });
 
