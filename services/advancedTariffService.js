@@ -74,12 +74,59 @@ export async function parseAdvancedCSV(stream, today = saoPauloDate(), {minRows 
   return { rows, date:today, generation };
 }
 
+// Compact, versioned startup capture of the same validated official CSV records.
+const snapshotColumns = ['distribuidora','cnpj','classe','subclasse','subgrupo','modalidade','posto','unidade','te','tusd','inicio_vigencia','fim_vigencia','resolucao'];
+export function encodeAdvancedSnapshot(capture) {
+  const dictionary=[],lookup=new Map();
+  const records=capture.rows.map(r=>snapshotColumns.map(k=>{
+    const value=r[k];
+    if(k==='te'||k==='tusd')return value;
+    if(!lookup.has(value)){lookup.set(value,dictionary.length);dictionary.push(value);}
+    return lookup.get(value);
+  }));
+  return {date:capture.date,generation:capture.generation,columns:snapshotColumns,dictionary,records};
+}
+export function decodeAdvancedSnapshot(capture,today=saoPauloDate()) {
+  const age=(Date.parse(today)-Date.parse(capture?.date))/day;
+  if (!validDate(capture?.date) || !validDate(capture?.generation) || capture.generation>capture.date ||
+      !Number.isFinite(age) || age<0 || age>7 || JSON.stringify(capture.columns)!==JSON.stringify(snapshotColumns) ||
+      !Array.isArray(capture.dictionary) || capture.dictionary.length>50000 ||
+      !Array.isArray(capture.records) || capture.records.length<1000 || capture.records.length>50000) return null;
+  const rows=capture.records.map(values=>{
+    if (!Array.isArray(values) || values.length!==snapshotColumns.length) throw new Error('Invalid advanced snapshot row');
+    const row=Object.fromEntries(snapshotColumns.map((k,i)=>{
+      if(k==='te'||k==='tusd')return [k,values[i]];
+      if(!Number.isInteger(values[i])||values[i]<0||values[i]>=capture.dictionary.length)throw new Error('Invalid advanced snapshot dictionary index');
+      return [k,capture.dictionary[values[i]]];
+    }));
+    if (!/^\d{14}$/.test(row.cnpj) || !['R$/kWh','R$/kW'].includes(row.unidade) ||
+        !Number.isFinite(row.te) || !Number.isFinite(row.tusd) ||
+        !validDate(row.inicio_vigencia) || !validDate(row.fim_vigencia) || row.inicio_vigencia>row.fim_vigencia ||
+        !['distribuidora','classe','subclasse','subgrupo','modalidade','posto'].every(k=>typeof row[k]==='string' && row[k]) ||
+        (row.resolucao!==null && typeof row.resolucao!=='string')) throw new Error('Invalid advanced snapshot fields');
+    const loc=coverage[row.cnpj];
+    // Match live mapped row property order to preserve deterministic pagination.
+    const {distribuidora,cnpj,...rest}=row;
+    return {distribuidora,cnpj,estados:loc?.estados??[],referencia_estados:loc?.competencia??null,...rest};
+  });
+  if (new Set(rows.map(row=>JSON.stringify(row))).size!==rows.length || !rows.some(row=>isCurrent(row,today))) return null;
+  return {rows,date:capture.date,generation:capture.generation,source:'aneel-snapshot'};
+}
+
 let snapshot;
+export function initializeAdvancedCache() {
+  if(snapshot)return;
+  try {
+    const capture=JSON.parse(readFileSync(new URL('../data/tarifas-avancadas-snapshot.json',import.meta.url),'utf8'));
+    snapshot=decodeAdvancedSnapshot(capture);
+    if(snapshot)console.log('Advanced ANEEL tariff startup snapshot:',snapshot.rows.length);
+  } catch(error) { console.error('Advanced tariff snapshot unavailable:',error.message); }
+}
 export const refreshAdvancedTariffs = coalesceRefresh(async () => {
   const {data} = await axios.get(SOURCE, {responseType:'stream', timeout:30000, maxRedirects:0,
     signal:AbortSignal.timeout(180000)});
   const next = await parseAdvancedCSV(data);
-  snapshot = next; // Atomic replacement only after complete validation.
+  snapshot = {...next,source: 'aneel-csv'}; // Atomic replacement only after complete validation.
   console.log('Advanced ANEEL tariff cache loaded:', next.rows.length);
 });
 export const getAdvancedSnapshot = () => snapshot;
