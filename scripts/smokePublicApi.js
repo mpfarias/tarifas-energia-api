@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import SwaggerParser from '@apidevtools/swagger-parser';
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
+import {Client} from '@modelcontextprotocol/sdk/client/index.js';
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+const root='https://tarifas-energia-api.onrender.com';
+const get=(path,opts={})=>fetch(root+path,{signal:AbortSignal.timeout(60000),...opts});
+let count=0;const ok=label=>{console.log('PASS',label);count++};
+const local=JSON.parse(await readFile(new URL('../docs/openapi.json',import.meta.url),'utf8'));
+const specResponse=await get('/openapi.json');assert.equal(specResponse.status,200);
+const spec=await specResponse.json();assert.deepEqual(spec,local);ok('deployed OpenAPI spec matches committed content');
+const api=await SwaggerParser.validate(structuredClone(spec));
+const ajv=new Ajv({strict:false});addFormats(ajv);
+const convert=s=>JSON.parse(JSON.stringify(s),(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){if(v.exclusiveMinimum===true){v.exclusiveMinimum=v.minimum;delete v.minimum;}else if(v.exclusiveMinimum===false)delete v.exclusiveMinimum;}return v;});
+for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Object.entries(ops)){
+ const p=path.replace(/\{([^}]+)\}/g,(_,name)=>encodeURIComponent(op.parameters.find(x=>x.name===name).example));
+ const q=new URLSearchParams((op.parameters??[]).filter(v=>v.in==='query').map(v=>[v.name,v.example]));
+ const body=op.requestBody?.content?.['application/json']?.example;
+ const r=await get(p+(q.size?'?'+q:''),{method:method.toUpperCase(),...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ assert.equal(r.status,200,op.operationId);
+ const m=op.responses['200'].content;
+ const val=m['application/json']?await r.json():await r.text();
+ const validate=ajv.compile(convert((m['application/json']??m['text/plain']).schema));
+ assert.ok(validate(val),op.operationId+' '+JSON.stringify(validate.errors));
+ if(op.operationId==='getSourceUrl')assert.deepEqual(val,m['application/json'].example);
+ if(op.operationId==='compareDistributors')assert.deepEqual(val.dados.map(x=>x.te_tusd),[0.74336,0.66061]);
+ if(op.operationId==='simulateWhiteTariff')assert.equal(val.valores_estimados.branca,216.95);
+ if(op.operationId==='estimateEquipmentConsumption'){assert.equal(val.dados.consumo_kwh,288);assert.equal(val.dados.valor_estimado,214.09);}
+ if(op.operationId==='batchTariffLookup')assert.equal(val.lote_completo,true);
+ ok(op.operationId);
+}
+for(const p of ['/docs','/docs/init.js','/docs/theme.css','/docs/assets/swagger-ui.css','/docs/assets/swagger-ui-bundle.js']){
+ const r=await get(p);assert.equal(r.status,200);assert.equal(r.headers.get('x-content-type-options'),'nosniff');assert.match(r.headers.get('content-security-policy'),/connect-src 'self'/);assert.ok((await r.arrayBuffer()).byteLength>100);ok(p);
+}
+assert.equal((await get('/docs/assets/oauth2-redirect.html')).status,404);ok('unexposed OAuth asset');
+assert.equal((await get('/tarifas/historico?cnpj=x&data=2025-01-01')).status,400);ok('REST validation');
+const newPath='/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30';
+for(const [suffix,label] of [['&dias=31','duplicate days'],['&unidade=R%24%2FkW','unsupported unit']]){const response=await get(newPath+suffix);assert.equal(response.status,400);assert.equal((await response.json()).sucesso,false);ok('equipment rejects '+label);}
+const missing=await get(newPath.replace('07522669000192','00000000000000'));assert.equal(missing.status,200);const m=await missing.json();assert.equal(m.dados.consumo_kwh,288);assert.equal(m.dados.valor_estimado,null);assert.equal(m.estimativa_completa,false);ok('equipment missing tariff remains null');
+const client=new Client({name:'release-regression',version:'1.0.0'});
+try{
+ await client.connect(new StreamableHTTPClientTransport(new URL(root+'/mcp')));
+ const {tools}=await client.listTools();
+ const cnpj='07522669000192',other='02341470000144';
+ const dims={classe:'Residencial',subclasse:'Residencial',subgrupo:'B1',modalidade:'Convencional',posto:'Não se aplica',unidade:'R$/kWh'};
+ const data='2025-01-01';
+ const cases=[
+  ['search_current_tariffs',{uf:'DF',subgrupo:'B1',limite:1},v=>assert.ok(v.dados.length)],
+  ['get_historical_tariffs',{cnpj,data,...dims},v=>assert.equal(v.dados[0].te,0.39062)],
+  ['get_tariff_evolution',{cnpj,data_inicio:'2024-10-22',data_fim:'2025-10-21',...dims},v=>assert.equal(v.dados[0].te,0.39062)],
+  ['compare_distributors',{cnpjs:[cnpj,other],data,...dims},v=>assert.deepEqual(v.dados.map(x=>x.te_tusd),[0.74336,0.66061])],
+  ['simulate_white_tariff',{cnpj,data,classe:dims.classe,subclasse:dims.subclasse,subgrupo:'B1',ponta_kwh:'30',intermediario_kwh:'30',fora_ponta_kwh:'240'},v=>assert.equal(v.valores_estimados.branca,216.95)],
+  ['batch_tariff_lookup',{consultas:[{id:'a',cnpj,data,...dims}]},v=>assert.equal(v.lote_completo,true)]
+ ];
+ assert.deepEqual(tools.map(t=>t.name).sort(),cases.map(c=>c[0]).sort());ok('MCP list tools regression');
+ for(const [name,args,validate] of cases){const result=await client.callTool({name,arguments:args});assert.notEqual(result.isError,true,name);assert.deepEqual(JSON.parse(result.content[0].text),result.structuredContent);validate(result.structuredContent);ok('MCP '+name);}
+}finally{await client.close();}
+console.log('TOTAL',count);

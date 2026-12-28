@@ -3574,6 +3574,350 @@
           }
         }
       }
+    },
+    "/tarifas/consumo/equipamento": {
+      "get": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Consumo por equipamento / Equipment consumption",
+        "description": "Potência média explícita, horas e dias; utiliza TE + TUSD B1 residencial convencional na data informada. Sem bandeiras, tributos ou outras cobranças. / Explicit average power, hours and days; B1 conventional residential TE + TUSD at reference date; excludes flags, taxes and other charges.",
+        "operationId": "estimateEquipmentConsumption",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "estimativa_completa": {
+                      "type": "boolean"
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "cnpj": {
+                          "type": "string",
+                          "pattern": "^\\d{14}$"
+                        },
+                        "potencia_w": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "horas_por_dia": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 24
+                        },
+                        "dias": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 31
+                        },
+                        "consumo_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 74400
+                        },
+                        "situacao": {
+                          "type": "string",
+                          "enum": [
+                            "encontrado",
+                            "cnpj_sem_registros",
+                            "sem_vigencia_na_data",
+                            "sem_correspondencia_aos_filtros",
+                            "multiplos_registros"
+                          ]
+                        },
+                        "registros_correspondentes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "tarifa": {
+                          "type": "object",
+                          "properties": {
+                            "distribuidora": {
+                              "type": "string"
+                            },
+                            "cnpj": {
+                              "type": "string",
+                              "pattern": "^\\d{14}$"
+                            },
+                            "classe": {
+                              "type": "string",
+                              "enum": [
+                                "Residencial"
+                              ]
+                            },
+                            "subclasse": {
+                              "type": "string",
+                              "enum": [
+                                "Residencial"
+                              ]
+                            },
+                            "subgrupo": {
+                              "type": "string",
+                              "enum": [
+                                "B1"
+                              ]
+                            },
+                            "modalidade": {
+                              "type": "string",
+                              "enum": [
+                                "Convencional"
+                              ]
+                            },
+                            "posto": {
+                              "type": "string",
+                              "enum": [
+                                "Não se aplica"
+                              ]
+                            },
+                            "unidade": {
+                              "type": "string",
+                              "enum": [
+                                "R$/kWh"
+                              ]
+                            },
+                            "te": {
+                              "type": "number",
+                              "description": "Tarifa de Energia na unidade informada."
+                            },
+                            "tusd": {
+                              "type": "number",
+                              "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                            },
+                            "inicio_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "fim_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "resolucao": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "distribuidora",
+                            "cnpj",
+                            "classe",
+                            "subclasse",
+                            "subgrupo",
+                            "modalidade",
+                            "posto",
+                            "unidade",
+                            "te",
+                            "tusd",
+                            "inicio_vigencia",
+                            "fim_vigencia",
+                            "resolucao"
+                          ],
+                          "nullable": true
+                        },
+                        "te_tusd": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "valor_estimado": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "moeda": {
+                          "type": "string",
+                          "enum": [
+                            "BRL"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cnpj",
+                        "potencia_w",
+                        "horas_por_dia",
+                        "dias",
+                        "consumo_kwh",
+                        "situacao",
+                        "registros_correspondentes",
+                        "tarifa",
+                        "te_tusd",
+                        "valor_estimado",
+                        "moeda"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "metodologia": {
+                      "type": "string"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "estimativa_completa",
+                    "dados",
+                    "metodologia",
+                    "fonte"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "sucesso": true,
+                  "estimativa_completa": true,
+                  "dados": {
+                    "cnpj": "07522669000192",
+                    "potencia_w": 1200,
+                    "horas_por_dia": 8,
+                    "dias": 30,
+                    "consumo_kwh": 288,
+                    "situacao": "encontrado",
+                    "registros_correspondentes": 1,
+                    "tarifa": {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "classe": "Residencial",
+                      "subclasse": "Residencial",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.39062,
+                      "tusd": 0.35274,
+                      "inicio_vigencia": "2024-10-22",
+                      "fim_vigencia": "2025-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                    },
+                    "te_tusd": 0.74336,
+                    "valor_estimado": 214.09,
+                    "moeda": "BRL"
+                  },
+                  "metodologia": "Potência média (W) × horas por dia × dias / 1000; custo = kWh × (TE + TUSD) na data de referência. Sem bandeiras, tributos, demais cobranças ou variação tarifária durante o período.",
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2025-01-01",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cnpj",
+            "in": "query",
+            "required": true,
+            "description": "CNPJ como texto, preserve os zeros iniciais; aceita máscara padrão.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+            },
+            "example": "07522669000192"
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "potencia_w",
+            "in": "query",
+            "required": true,
+            "description": "0 a 100000 W; potência média explícita / explicit average power",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9]{1,6})(?:\\.[0-9]{1,3})?$"
+            },
+            "example": "1200"
+          },
+          {
+            "name": "horas_por_dia",
+            "in": "query",
+            "required": true,
+            "description": "0 a 24 horas; até 3 decimais / hours daily",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,6}(?:\\.[0-9]{1,3})?$"
+            },
+            "example": "8"
+          },
+          {
+            "name": "dias",
+            "in": "query",
+            "required": true,
+            "description": "1 a 31 dias inteiros / whole days",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,2}$"
+            },
+            "example": "30"
+          }
+        ]
+      }
     }
   },
   "components": {
