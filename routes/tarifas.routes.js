@@ -23,7 +23,7 @@ export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistor
     const snapshot=getHistory();
     const result=queryHistoricalTariffs(snapshot,options,SOURCE);
     if(!result)return res.set('Retry-After','60').status(503).json({sucesso:false,erro:'Histórico tarifário temporariamente indisponível.'});
-    return res.set('X-Tariff-Source','aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
+    return res.set('X-Tariff-Source',snapshot.source??'aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
   });
   return router;
 }
