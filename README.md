@@ -21,6 +21,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
+- White time-of-use tariff simulation versus conventional tariff
 - Comparable regulated TE/TUSD across distributors at the same date and category
 - Historical tariff evolution by date range with gap and overlap reporting
 - Historical TE/TUSD lookup by distributor CNPJ and validity date
@@ -50,6 +51,7 @@ The project was developed to simplify electricity tariff data integration and su
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
+| GET | `/tarifas/simulacao/branca` | Simulate white vs conventional TE/TUSD with explicit kWh per period |
 | GET | `/tarifas/comparacao` | Compare official TE/TUSD for 2–10 distributors on the same date and category |
 | GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Query historical regulated TE/TUSD by date |
@@ -529,6 +531,153 @@ Example response from the 28 December 2026 official capture (source dates may ch
 - **HTTP 200:** one entry per requested CNPJ. `encontrado` means exactly one matching row; `te_tusd` is the signed sum of official TE and TUSD rounded to eight decimal places in the requested unit. Missing rows report `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros`. Multiple distinct matches report `multiplos_registros`; inspect the historical endpoint for all candidates. Missing and ambiguous entries have null `tarifa` and `te_tusd`, never a guessed rate. `comparacao_completa` is true only when every requested CNPJ has exactly one match.
 - **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`. The same official [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), daily refresh, startup snapshot, source metadata and provenance headers as the historical endpoint are used. No download per request.
 - **Limitations:** informative comparison of regulated components only, not a ranking, final electricity bill, taxes, flags, subsidies, actual consumption or recommendation to change distributor. No eligibility or territorial coverage is inferred. Different categories and units cannot be mixed within a request. Existing endpoints remain unchanged.
+
+## White tariff simulation
+
+`GET /tarifas/simulacao/branca` is a read-only comparison of the white time-of-use tariff and standard conventional tariff for the same user-supplied consumption, distributor, category and validity date.
+
+| Parameter (all required) | Meaning |
+|---|---|
+| `cnpj` | One exact distributor CNPJ (14 digits or standard punctuation) |
+| `data` | Non-future reference date (YYYY-MM-DD, Brasília) |
+| `classe`, `subclasse`, `subgrupo` | Exact category; subgroups B1, B2 or B3 |
+| `ponta_kwh`, `intermediario_kwh`, `fora_ponta_kwh` | Explicit consumption per period, in kWh, 0–1,000,000 each, up to three decimal places using a dot; total must be positive |
+
+All parameters accept one value only. The caller must allocate consumption to the correct distributor-specific periods, including weekends and national holidays as described by [ANEEL](https://www.gov.br/aneel/pt-br/assuntos/tarifas/tarifa-branca). No hourly schedule or eligibility is inferred. The fixed unit is R$/kWh. The historical index must contain exactly one matching `Branca` row for each of `Ponta`, `Intermediário`, `Fora ponta`, and one `Convencional` row for `Não se aplica`, including when a period has zero consumption.
+
+Example: 300 kWh for Neoenergia Brasília, B1 residential conventional versus white tariff, as of 1 January 2025.
+
+```bash
+curl -G 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca' \
+  --data-urlencode 'cnpj=07522669000192' \
+  --data-urlencode 'data=2025-01-01' \
+  --data-urlencode 'classe=Residencial' \
+  --data-urlencode 'subclasse=Residencial' \
+  --data-urlencode 'subgrupo=B1' \
+  --data-urlencode 'ponta_kwh=30' \
+  --data-urlencode 'intermediario_kwh=30' \
+  --data-urlencode 'fora_ponta_kwh=240'
+```
+
+Example response using the official capture of 28 December 2026 (source dates may change):
+
+```json
+{
+  "sucesso": true,
+  "simulacao_completa": true,
+  "consumo_total_kwh": 300,
+  "postos": [
+    {
+      "posto": "ponta",
+      "consumo_kwh": 30,
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Branca",
+        "posto": "Ponta",
+        "unidade": "R$/kWh",
+        "te": 0.60708,
+        "tusd": 0.65422,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 1.2613
+    },
+    {
+      "posto": "intermediario",
+      "consumo_kwh": 30,
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Branca",
+        "posto": "Intermediário",
+        "unidade": "R$/kWh",
+        "te": 0.37094,
+        "tusd": 0.46269,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.83363
+    },
+    {
+      "posto": "fora_ponta",
+      "consumo_kwh": 240,
+      "situacao": "encontrado",
+      "registros_correspondentes": 1,
+      "tarifa": {
+        "distribuidora": "Neoenergia Brasília",
+        "cnpj": "07522669000192",
+        "classe": "Residencial",
+        "subclasse": "Residencial",
+        "subgrupo": "B1",
+        "modalidade": "Branca",
+        "posto": "Fora ponta",
+        "unidade": "R$/kWh",
+        "te": 0.37094,
+        "tusd": 0.27116,
+        "inicio_vigencia": "2024-10-22",
+        "fim_vigencia": "2025-10-21",
+        "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+      },
+      "te_tusd": 0.6421
+    }
+  ],
+  "tarifa_convencional": {
+    "situacao": "encontrado",
+    "registros_correspondentes": 1,
+    "tarifa": {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.39062,
+      "tusd": 0.35274,
+      "inicio_vigencia": "2024-10-22",
+      "fim_vigencia": "2025-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+    },
+    "te_tusd": 0.74336
+  },
+  "valores_estimados": {
+    "branca": 216.95,
+    "convencional": 223.01,
+    "diferenca_convencional_menos_branca": 6.06,
+    "moeda": "BRL"
+  },
+  "metodologia": "Consumo por posto × (TE + TUSD); convencional sobre o mesmo consumo total. Sem tributos, bandeiras ou demais cobranças.",
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2025-01-01",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **Calculation:** white = sum of kWh × (TE + TUSD) for all three periods; conventional = total kWh × (TE + TUSD) for the conventional rate. Both totals are rounded once to cents (half away from zero) using integer decimal arithmetic. The difference is conventional minus white using the two rounded totals; positive means lower estimated regulated components under white, negative means higher. It is not a prediction of final bill savings.
+- **HTTP 200:** `simulacao_completa` is true only when all four rates are unique. Source rows, their resolution and validity, counts and individual statuses are retained. Missing/ambiguous rates use the same historical/ comparison status names; `multiplos_registros` indicates competing matches. In any incomplete case all three estimated monetary values are null, never guessed.
+- **HTTP 400:** invalid/repeated/unknown parameters, missing values, invalid date, unsupported subgroup or consumption outside bounds. **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`.
+- **Source:** same validated [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), historical cache, daily refresh, startup capture and provenance headers as `/tarifas/historico`. No download per request. See [ANEEL time-of-use periods](https://www.gov.br/aneel/pt-br/assuntos/tarifas/entenda-a-tarifa/postos-tarifarios).
+- **Limitations:** indicative regulated TE/TUSD only; no taxes, tariff flags, subsidies, minimum availability charge, public lighting, full billing-period proration, eligibility decision or recommendation to switch. All supplied consumption is evaluated at the requested date, not averaged across rate changes. Existing routes are unchanged.
 
 ## Example Request
 
