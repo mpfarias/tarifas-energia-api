@@ -3,6 +3,7 @@ import csv from 'csv-parser';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { readFileSync } from 'node:fs';
+import { createHistoricalCollector } from './historicalTariffModel.js';
 import { coalesceRefresh } from './cacheRefresh.js';
 import { decimal, isCurrent, saoPauloDate } from './tariffModel.js';
 
@@ -41,7 +42,7 @@ export function mapAdvancedRow(row) {
 }
 
 // Stream the official CSV once per day, not once per public request.
-export async function parseAdvancedCSV(stream, today = saoPauloDate(), {minRows = 100000, minTariffs = 1000} = {}) {
+export async function parseAdvancedCSV(stream, today = saoPauloDate(), {minRows = 100000, minTariffs = 1000, onRow} = {}) {
   if (!validDate(today)) throw new Error('Invalid retrieval date');
   const horizon = new Date(Date.parse(today) + 7 * day).toISOString().slice(0,10);
   let bytes = 0, count = 0, generation, headersOK = false;
@@ -62,6 +63,7 @@ export async function parseAdvancedCSV(stream, today = saoPauloDate(), {minRows 
       generation ??= row.DatGeracaoConjuntoDados;
       if (!validDate(generation) || generation !== row.DatGeracaoConjuntoDados || generation > today)
         throw new Error('Inconsistent ANEEL dataset date');
+      onRow?.(row);
       if (row.DatFimVigencia < today || row.DatInicioVigencia > horizon) continue;
       const mapped = mapAdvancedRow(row);
       if (mapped) unique.set(JSON.stringify(mapped), mapped);
@@ -113,7 +115,7 @@ export function decodeAdvancedSnapshot(capture,today=saoPauloDate()) {
   return {rows,date:capture.date,generation:capture.generation,source:'aneel-snapshot'};
 }
 
-let snapshot;
+let snapshot, historicalSnapshot;
 export function initializeAdvancedCache() {
   if(snapshot)return;
   try {
@@ -125,11 +127,22 @@ export function initializeAdvancedCache() {
 export const refreshAdvancedTariffs = coalesceRefresh(async () => {
   const {data} = await axios.get(SOURCE, {responseType:'stream', timeout:30000, maxRedirects:0,
     signal:AbortSignal.timeout(180000)});
-  const next = await parseAdvancedCSV(data);
+  const collector=createHistoricalCollector(mapAdvancedRow);
+  let historyError;
+  const next = await parseAdvancedCSV(data, saoPauloDate(), {onRow: row=>{
+    if(historyError)return;
+    try { collector.add(row); } catch(error) { historyError=error; }
+  }});
   snapshot = {...next,source: 'aneel-csv'}; // Atomic replacement only after complete validation.
   console.log('Advanced ANEEL tariff cache loaded:', next.rows.length);
+  // A historical-only validation failure must not discard valid current tariffs.
+  // Throw after publishing current data so the existing scheduler retries.
+  if(historyError)throw historyError;
+  historicalSnapshot=collector.finish(next,historicalSnapshot);
+  console.log('Historical ANEEL tariff cache loaded:',historicalSnapshot.total);
 });
 export const getAdvancedSnapshot = () => snapshot;
+export const getHistoricalSnapshot = () => historicalSnapshot;
 
 const fields = ['uf','distribuidora','classe','subgrupo','subclasse','modalidade','posto','unidade'];
 const states = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));

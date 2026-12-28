@@ -1,7 +1,9 @@
 import express from 'express';
-import { getAdvancedSnapshot, parseAdvancedQuery, queryAdvancedTariffs } from '../services/advancedTariffService.js';
+import { SOURCE, getAdvancedSnapshot, getHistoricalSnapshot, parseAdvancedQuery, queryAdvancedTariffs } from '../services/advancedTariffService.js';
 
-export function createTarifasRouter(getSnapshot = getAdvancedSnapshot) {
+import { parseHistoricalQuery, queryHistoricalTariffs } from '../services/historicalTariffModel.js';
+
+export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistory = getHistoricalSnapshot) {
   const router = express.Router();
   router.get('/filtro', (req,res) => {
     let options;
@@ -13,6 +15,15 @@ export function createTarifasRouter(getSnapshot = getAdvancedSnapshot) {
     res.set('X-Tariff-Source',snapshot.source ?? 'aneel-csv');
     res.set('X-Tariff-Data-Date',result.fonte.data_coleta);
     return res.json(result);
+  });
+  router.get('/historico',(req,res)=>{
+    let options;
+    try { options=parseHistoricalQuery(req.query); }
+    catch(error) { return res.status(400).json({sucesso:false,erro:error.message}); }
+    const snapshot=getHistory();
+    const result=queryHistoricalTariffs(snapshot,options,SOURCE);
+    if(!result)return res.set('Retry-After','60').status(503).json({sucesso:false,erro:'Histórico tarifário temporariamente indisponível.'});
+    return res.set('X-Tariff-Source','aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
   });
   return router;
 }
