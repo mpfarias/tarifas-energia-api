@@ -1,7 +1,7 @@
 import express from 'express';
 import municipiosRoutes from './routes/municipios.routes.js';
 import tarifasRoutes from './routes/tarifas.routes.js';
-import { refreshAdvancedTariffs } from './services/advancedTariffService.js';
+import { refreshAdvancedTariffs, initializeAdvancedCache } from './services/advancedTariffService.js';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
 import { carregarDistribuidorasResidenciais, initializeTariffCache } from './services/cacheService.js';
 
@@ -34,11 +34,12 @@ app.get('/', (req, res) => {
 
 global.cachedDistribuidoras ??= [];
 initializeTariffCache();
+initializeAdvancedCache();
 
 app.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
   startCacheRefresh(carregarDistribuidorasResidenciais);
   startCacheRefresh(refreshFlags);
-  startCacheRefresh(refreshAdvancedTariffs, { intervalMs: 24 * 60 * 60 * 1000, retryMs: 15 * 60 * 1000 });
+  startCacheRefresh(refreshAdvancedTariffs, { intervalMs: 24 * 60 * 60 * 1000, retryMs: 60 * 1000 });
 });
 
