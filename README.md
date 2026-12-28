@@ -21,6 +21,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
+- Historical tariff evolution by date range with gap and overlap reporting
 - Historical TE/TUSD lookup by distributor CNPJ and validity date
 - Advanced current tariff search by class, subclass, subgroup, modality, distributor, state, time-of-use period and unit
 - Observed electricity distributors by IBGE municipality code
@@ -48,6 +49,7 @@ The project was developed to simplify electricity tariff data integration and su
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
+| GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Query historical regulated TE/TUSD by date |
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
 | GET | `/distribuidoras/status` | Check API status |
@@ -322,6 +324,109 @@ Example from the official dataset collected on 28 December 2026:
 - **Missing and overlapping records:** HTTP 200 with an empty list and `situacao` equal to `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros` when no qualifying data exists; this is not a zero tariff. A page beyond the results is empty with the original total. Exact duplicate records are removed, distinct overlapping records/resolutions are preserved and not arbitrarily selected or added together. Filter and inspect resolution and validity before using any result.
 - **Freshness:** the historical index is built from the same bounded daily official CSV stream used by the advanced current tariff cache. It does not download data per request. Incomplete/invalid or substantially regressed imports are rejected; a previous validated in-memory index is retained for up to seven days. At startup, a compressed, validated official capture (`data/tarifas-historicas-snapshot.txt`) is accepted only if collected within seven days; the daily live import replaces it atomically. If neither a fresh capture nor a complete live import is available, the historical endpoint returns HTTP 503 with `Retry-After: 60`. Current tariff endpoints retain their separate fallback. The existing scheduler retries failed imports. Refresh the committed historical capture as part of maintenance using `node scripts/updateHistoricalTariffSnapshot.js` and review the official generation date, coverage, record count and round-trip validation before committing.
 - **Headers:** `X-Tariff-Source` is `aneel-csv` (live import) or `aneel-snapshot` (validated startup capture); `X-Tariff-Data-Date` reports the actual collection date. No modifications to existing endpoints or tariffs.
+
+## Historical tariff evolution by period
+
+`GET /tarifas/evolucao` returns a chronological series of official TE/TUSD validity intervals intersecting a requested inclusive date range. It reuses the historical tariff index and requires a single CNPJ and all six tariff dimensions, so incomparable categories or units never mix.
+
+| Parameter | Required | Description |
+|---|---|---|
+| `cnpj` | Yes | Exact 14-digit CNPJ or standard formatted CNPJ |
+| `data_inicio`, `data_fim` | Yes | Inclusive ISO dates YYYY-MM-DD; start ≤ end; neither can be future (Brasília time) |
+| `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto` | Yes | Exact official labels, case/accent insensitive (including `Não se aplica` when applicable) |
+| `unidade` | Yes | `R$/kWh` or `R$/kW` |
+| `pagina`, `limite` | No | Integers, defaults 1 and 50; maxima 10000 and 100 |
+
+Example: Neoenergia Brasília, conventional residential B1, from 1 June 2024 to 31 May 2025.
+
+```bash
+curl -G 'https://tarifas-energia-api.onrender.com/tarifas/evolucao' \
+  --data-urlencode 'cnpj=07522669000192' \
+  --data-urlencode 'data_inicio=2024-06-01' \
+  --data-urlencode 'data_fim=2025-05-31' \
+  --data-urlencode 'classe=Residencial' \
+  --data-urlencode 'subclasse=Residencial' \
+  --data-urlencode 'subgrupo=B1' \
+  --data-urlencode 'modalidade=Convencional' \
+  --data-urlencode 'posto=Não se aplica' \
+  --data-urlencode 'unidade=R$/kWh'
+```
+
+Example response from the official 28 December 2026 capture:
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.41294,
+      "tusd": 0.35326,
+      "inicio_vigencia": "2023-10-22",
+      "fim_vigencia": "2024-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.276, DE 17 DE OUTUBRO DE 2023",
+      "inicio_intervalo": "2024-06-01",
+      "fim_intervalo": "2024-10-21"
+    },
+    {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.39062,
+      "tusd": 0.35274,
+      "inicio_vigencia": "2024-10-22",
+      "fim_vigencia": "2025-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024",
+      "inicio_intervalo": "2024-10-22",
+      "fim_intervalo": "2025-05-31"
+    }
+  ],
+  "situacao": "encontrado",
+  "intervalo": {
+    "data_inicio": "2024-06-01",
+    "data_fim": "2025-05-31"
+  },
+  "cobertura": {
+    "dias_solicitados": 365,
+    "dias_sem_registro": 0,
+    "dias_com_um_registro": 365,
+    "dias_com_multiplos_registros": 0,
+    "lacunas": [],
+    "sobreposicoes": []
+  },
+  "paginacao": {
+    "pagina": 1,
+    "limite": 50,
+    "total": 2,
+    "total_paginas": 1
+  },
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **Intervals:** preserve original `inicio_vigencia`, `fim_vigencia`, and resolution; `inicio_intervalo` and `fim_intervalo` are clipped to the requested window. Sort by clipped start/end then canonical record; pagination covers records, not calendar days.
+- **Coverage:** calculated across the full filtered window before pagination. `dias_sem_registro`, `dias_com_um_registro`, and `dias_com_multiplos_registros` partition all requested days; `lacunas` and `sobreposicoes` list contiguous inclusive date ranges. Multiple distinct official records, even with equal amounts, are preserved rather than selecting an arbitrary resolution. Missing days are not zero tariffs and overlapping records must not be added. No interpolation, averaging, inferred rates or percentage change is performed.
+- **HTTP 200:** `encontrado` or an empty result with `cnpj_sem_registros`, `sem_correspondencia_aos_filtros`, or `sem_vigencia_no_intervalo`. Pages beyond the results are empty but retain coverage and totals. **HTTP 400:** missing, malformed, repeated or unsupported input, invalid dates/units/pagination. **HTTP 503:** historical index unavailable/expired, `Retry-After: 60`.
+- **Source and units:** same [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), coverage, signed TE/TUSD units, seven-day freshness rules, daily import and validated startup capture as the historical endpoint. Response includes source dates, observed dataset boundaries and `X-Tariff-Source`/`X-Tariff-Data-Date`. No download per request and no final bill, taxes, flags or geographic inference. Existing endpoints are unchanged.
 
 ## Example Request
 
