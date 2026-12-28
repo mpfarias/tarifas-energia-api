@@ -26,7 +26,7 @@ A REST API for accessing Brazilian electricity tariff data, querying electricity
 
 [**Open Swagger UI — try the endpoints**](https://tarifas-energia-api.onrender.com/docs) · [OpenAPI 3.0.3 specification (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-The reference covers 23 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
+The reference covers 24 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
 
 The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimate and batch lookup calculations. The `/carregar-cache` maintenance route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
 
@@ -49,6 +49,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 |---|---|
 | [Calculate equipment consumption](#equipment-consumption-calculator) | Watts, hours, days and B1 TE/TUSD |
 | [Project monthly consumption](#monthly-consumption-projection) | Observed kWh, remaining days and estimated cost |
+| [Estimate detailed residential cost](#detailed-residential-tariff-estimate) | TE, TUSD and flag by reference month |
 | [Resolve distributor identity](#distributor-identity-resolution) | CNPJ, official name and legacy slug |
 | [Find municipal coverage](#municipality-distributor-lookup) | IBGE code and observed coverage |
 | [Search current tariffs](#advanced-tariff-search) | TE/TUSD, class, state and unit |
@@ -75,6 +76,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Equipment consumption and regulated cost calculator from explicit power and usage.
 - Billing-cycle consumption projection using observed daily average and reference TE/TUSD cost.
+- Detailed historical residential estimate: TE, TUSD and official flag with explicit applicability confirmation.
 - Read-only MCP integration for AI agents and compatible clients
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
@@ -116,6 +118,7 @@ The project was developed to simplify electricity tariff data integration and su
 | POST | `/tarifas/lote` | Read-only batch of 1–20 exact tariff lookups for devices and applications |
 | GET | `/tarifas/consumo/equipamento` | Estimate equipment kWh and residential B1 TE/TUSD cost |
 | GET | `/tarifas/consumo/projecao` | Project cycle kWh and residential B1 TE/TUSD cost |
+| GET | `/tarifas/consumo/residencial` | Estimate TE, TUSD, flag and total at a reference date |
 | GET | `/tarifas/simulacao/branca` | Simulate white vs conventional TE/TUSD with explicit kWh per period |
 | GET | `/tarifas/comparacao` | Compare official TE/TUSD for 2–10 distributors on the same date and category |
 | GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
@@ -682,6 +685,38 @@ Using the official snapshot of 2026-12-28: 10 kWh/day, 21 remaining days, 310 pr
 - **400:** missing, duplicate, invalid, unknown or out-of-range parameter.
 - **503:** unavailable, expired or future-dated historical cache; `Retry-After: 60`. Does not force a refresh.
 - **Limits:** assumes constant daily consumption and one reference tariff for the entire cycle; does not forecast future rates or consumption changes. No tariff flags, taxes, minimum consumption, discounts or other charges; not a final bill. When observation covers the entire cycle, projected equals observed consumption. Source: [ANEEL application tariffs](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
+
+## Detailed residential tariff estimate
+
+`GET /tarifas/consumo/residencial` calculates separate regulated components in BRL for a conventional residential B1 unit at one reference date. It is an estimate of supplied consumption, not a bill or forecast. The caller must confirm tariff-flag applicability (e.g., an eligible unit connected to the National Interconnected System); applicability is not inferred from CNPJ.
+
+| Required query parameter | Meaning |
+|---|---|
+| `cnpj` | Exact distributor CNPJ, 14 digits or standard mask |
+| `data` | Valid non-future YYYY-MM-DD (Brasília); selects tariff and flag month |
+| `consumo_kwh` | Supplied consumption in kWh, 0–1000000, up to three decimal places, decimal point |
+| `bandeira_aplicavel` | Literal text `true` only if the unit is subject to the flag; otherwise do not use this simulation |
+
+One value per parameter, no exponential notation. Fixed dimensions: class/subclass Residencial, subgroup B1, conventional modality, no time-of-use band, R$/kWh. Verifiable historical example: 300 kWh for Neoenergia Brasília on 2025-08-01.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true'
+```
+
+| Component | BRL/kWh | Amount (BRL) |
+|---|---:|---:|
+| TE | 0.39062 | 117.19 |
+| TUSD | 0.35274 | 105.82 |
+| Red flag tier 2 | 0.07877 | 23.63 |
+| Total | 0.82213 | 246.64 |
+
+Example sources: [REH 3.406/2024, table 2](https://www2.aneel.gov.br/cedoc/reh20243406ti.pdf), conventional B1 tariff, and [official ANEEL flag activation](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42), August 2025 (BRL 78.77/MWh = BRL 0.07877/kWh). Response: `estimativa_completa`, `dados` with original tariff, flag, components `valor_te`, `valor_tusd`, `valor_bandeira`, `tarifa_total_kwh`, `valor_estimado`, `ajuste_arredondamento`, source statuses, currency, `metodologia`, `fonte` and `fonte_bandeira` (month, URL, origin). See [full JSON and schema in Swagger](https://tarifas-energia-api.onrender.com/docs).
+
+- **Method:** consumption × each rate and consumption × sum of rates, using fixed-point integer arithmetic; each monetary amount and total rounded independently to cents (half away from zero). `ajuste_arredondamento` is total minus sum of displayed components, possibly ±BRL 0.01; not a charge.
+- **200:** known components remain available if tariff or flag is missing, invalid or ambiguous; total, total rate and adjustment are null when incomplete, even at zero consumption. Verified green is zero; missing month is not green. Official activation records take precedence over exact-month official announcements once effective; no future months inferred.
+- **400:** missing, duplicate, malformed, unknown, out-of-range or unconfirmed applicability.
+- **503:** unavailable, expired or future-dated historical tariff cache; `Retry-After: 60`. Does not force refresh.
+- **Limits:** applies one reference date and month to all consumption, without proration across tariff changes or months. Excludes taxes, public lighting, minimum availability charges, subsidies, discounts, distributed-generation credits and other charges. No eligibility determination. Technical magnitude limit per rate component BRL 1,000,000/kWh prevents loss of precision for corrupt data; not a regulatory limit. Flag data comes from the API's maintained official history; origin and month are returned without inventing a collection date. The existing `POST /distribuidoras/projecao` contract is unchanged.
 
 ## White tariff simulation
 

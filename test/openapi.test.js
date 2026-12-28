@@ -15,6 +15,7 @@ import {parseWhiteTariffQuery} from '../services/whiteTariffModel.js';
 import {parseTariffBatch} from '../services/tariffBatchModel.js';
 import {parseEquipmentQuery} from '../services/equipmentConsumptionModel.js';
 import {parseMonthlyConsumptionQuery} from '../services/monthlyConsumptionModel.js';
+import {parseDetailedResidentialQuery} from '../services/detailedResidentialModel.js';
 import {parseIdentifier} from '../services/distributorIdentity.js';
 const jsonUrl=new URL('../docs/openapi.json',import.meta.url);
 const spec=JSON.parse(await readFile(jsonUrl,'utf8'));
@@ -35,8 +36,8 @@ test('OpenAPI v3 validates; response and request examples match their schemas',a
    const validate=ajv.compile(convert(schema));assert.ok(validate(example),label+': '+JSON.stringify(validate.errors));
  };
  const operations=Object.values(api.paths).flatMap(p=>Object.values(p));
- assert.equal(operations.length,23);
- assert.equal(new Set(operations.map(o=>o.operationId)).size,23);
+ assert.equal(operations.length,24);
+ assert.equal(new Set(operations.map(o=>o.operationId)).size,24);
  for(const op of operations){
    for(const p of op.parameters??[])verify(p.schema,p.example,op.operationId+' '+p.name);
    for(const media of Object.values(op.requestBody?.content??{}))verify(media.schema,media.example,op.operationId+' request');
@@ -50,7 +51,7 @@ test('OpenAPI v3 validates; response and request examples match their schemas',a
 });
 test('documented query and batch examples pass the real REST parsers without network',()=>{
  const pairs=[
- ['/tarifas/consumo/projecao',parseMonthlyConsumptionQuery],['/tarifas/consumo/equipamento',parseEquipmentQuery],['/tarifas/filtro',parseAdvancedQuery],['/tarifas/historico',parseHistoricalQuery],['/tarifas/evolucao',parseEvolutionQuery],
+ ['/tarifas/consumo/residencial',parseDetailedResidentialQuery],['/tarifas/consumo/projecao',parseMonthlyConsumptionQuery],['/tarifas/consumo/equipamento',parseEquipmentQuery],['/tarifas/filtro',parseAdvancedQuery],['/tarifas/historico',parseHistoricalQuery],['/tarifas/evolucao',parseEvolutionQuery],
  ['/tarifas/comparacao',parseComparisonQuery],['/tarifas/simulacao/branca',parseWhiteTariffQuery],['/identificadores/distribuidoras',parseIdentifier]
  ];
  for(const [p,parser] of pairs)assert.doesNotThrow(()=>parser(queryExamples(spec.paths[p].get),today),p);
