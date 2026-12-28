@@ -3918,6 +3918,393 @@
           }
         ]
       }
+    },
+    "/tarifas/consumo/projecao": {
+      "get": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Projeção de consumo mensal / Monthly consumption projection",
+        "description": "Consumo acumulado desde o início do ciclo até o fim da observação, extrapolado por média diária constante; datas inclusivas, tarifa B1 convencional na data de referência. Sem previsão, bandeiras, tributos ou demais cobranças. / Observed cumulative kWh from cycle start, extrapolated using a constant daily average; inclusive dates, single conventional B1 reference rate; no forecast, flags, taxes or other charges.",
+        "operationId": "projectMonthlyConsumption",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "estimativa_completa": {
+                      "type": "boolean"
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "cnpj": {
+                          "type": "string",
+                          "pattern": "^\\d{14}$"
+                        },
+                        "inicio_ciclo": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "fim_ciclo": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "fim_observacao": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "dias_ciclo": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 62
+                        },
+                        "dias_observados": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 62
+                        },
+                        "dias_restantes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 61
+                        },
+                        "consumo_observado_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "media_diaria_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "consumo_projetado_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 62000000
+                        },
+                        "situacao": {
+                          "type": "string",
+                          "enum": [
+                            "encontrado",
+                            "cnpj_sem_registros",
+                            "sem_vigencia_na_data",
+                            "sem_correspondencia_aos_filtros",
+                            "multiplos_registros"
+                          ]
+                        },
+                        "registros_correspondentes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "tarifa": {
+                          "type": "object",
+                          "properties": {
+                            "distribuidora": {
+                              "type": "string"
+                            },
+                            "cnpj": {
+                              "type": "string",
+                              "pattern": "^\\d{14}$"
+                            },
+                            "classe": {
+                              "type": "string",
+                              "enum": [
+                                "Residencial"
+                              ]
+                            },
+                            "subclasse": {
+                              "type": "string",
+                              "enum": [
+                                "Residencial"
+                              ]
+                            },
+                            "subgrupo": {
+                              "type": "string",
+                              "enum": [
+                                "B1"
+                              ]
+                            },
+                            "modalidade": {
+                              "type": "string",
+                              "enum": [
+                                "Convencional"
+                              ]
+                            },
+                            "posto": {
+                              "type": "string",
+                              "enum": [
+                                "Não se aplica"
+                              ]
+                            },
+                            "unidade": {
+                              "type": "string",
+                              "enum": [
+                                "R$/kWh"
+                              ]
+                            },
+                            "te": {
+                              "type": "number",
+                              "description": "Tarifa de Energia na unidade informada."
+                            },
+                            "tusd": {
+                              "type": "number",
+                              "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                            },
+                            "inicio_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "fim_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "resolucao": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "distribuidora",
+                            "cnpj",
+                            "classe",
+                            "subclasse",
+                            "subgrupo",
+                            "modalidade",
+                            "posto",
+                            "unidade",
+                            "te",
+                            "tusd",
+                            "inicio_vigencia",
+                            "fim_vigencia",
+                            "resolucao"
+                          ],
+                          "nullable": true
+                        },
+                        "te_tusd": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "valor_estimado": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "moeda": {
+                          "type": "string",
+                          "enum": [
+                            "BRL"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cnpj",
+                        "inicio_ciclo",
+                        "fim_ciclo",
+                        "fim_observacao",
+                        "dias_ciclo",
+                        "dias_observados",
+                        "dias_restantes",
+                        "consumo_observado_kwh",
+                        "media_diaria_kwh",
+                        "consumo_projetado_kwh",
+                        "situacao",
+                        "registros_correspondentes",
+                        "tarifa",
+                        "te_tusd",
+                        "valor_estimado",
+                        "moeda"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "metodologia": {
+                      "type": "string"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSource"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "estimativa_completa",
+                    "dados",
+                    "metodologia",
+                    "fonte"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "sucesso": true,
+                  "estimativa_completa": true,
+                  "dados": {
+                    "cnpj": "07522669000192",
+                    "inicio_ciclo": "2025-01-01",
+                    "fim_ciclo": "2025-01-31",
+                    "fim_observacao": "2025-01-10",
+                    "dias_ciclo": 31,
+                    "dias_observados": 10,
+                    "dias_restantes": 21,
+                    "consumo_observado_kwh": 100,
+                    "media_diaria_kwh": 10,
+                    "consumo_projetado_kwh": 310,
+                    "situacao": "encontrado",
+                    "registros_correspondentes": 1,
+                    "tarifa": {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "classe": "Residencial",
+                      "subclasse": "Residencial",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.39062,
+                      "tusd": 0.35274,
+                      "inicio_vigencia": "2024-10-22",
+                      "fim_vigencia": "2025-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                    },
+                    "te_tusd": 0.74336,
+                    "valor_estimado": 230.44,
+                    "moeda": "BRL"
+                  },
+                  "metodologia": "Média diária = consumo observado / dias observados; projeção = média diária × dias do ciclo (datas inclusivas). Custo = projeção × (TE + TUSD) na data de referência, sem arredondar resultados intermediários. Sem bandeiras, tributos, demais cobranças ou previsão de tarifas.",
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2025-01-01",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cnpj",
+            "in": "query",
+            "required": true,
+            "description": "CNPJ como texto, preserve os zeros iniciais; aceita máscara padrão.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+            },
+            "example": "07522669000192"
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": true,
+            "description": "Data de vigência não futura no horário de Brasília.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "inicio_ciclo",
+            "in": "query",
+            "required": true,
+            "description": "Início do ciclo e da observação, inclusivo. / Inclusive cycle and observation start.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "fim_ciclo",
+            "in": "query",
+            "required": true,
+            "description": "Fim inclusivo, ciclo de 1 a 62 dias; pode ser futuro. / Inclusive cycle end, 1–62 days; may be future.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-31"
+          },
+          {
+            "name": "fim_observacao",
+            "in": "query",
+            "required": true,
+            "description": "Último dia completo observado, inclusivo, dentro do ciclo e não futuro. / Last complete observed day, inclusive, within cycle and not future.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-01-10"
+          },
+          {
+            "name": "consumo_kwh",
+            "in": "query",
+            "required": true,
+            "description": "Consumo acumulado observado, 0 a 1000000 kWh, até 3 decimais (ponto). / Observed cumulative kWh.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,7}(?:\\.[0-9]{1,3})?$"
+            },
+            "example": "100"
+          }
+        ]
+      }
     }
   },
   "components": {

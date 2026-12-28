@@ -26,7 +26,7 @@ A REST API for accessing Brazilian electricity tariff data, querying electricity
 
 [**Open Swagger UI — try the endpoints**](https://tarifas-energia-api.onrender.com/docs) · [OpenAPI 3.0.3 specification (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-The reference covers 22 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
+The reference covers 23 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
 
 The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimate and batch lookup calculations. The `/carregar-cache` maintenance route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
 
@@ -48,6 +48,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 | What do you want to do? | Guide and examples |
 |---|---|
 | [Calculate equipment consumption](#equipment-consumption-calculator) | Watts, hours, days and B1 TE/TUSD |
+| [Project monthly consumption](#monthly-consumption-projection) | Observed kWh, remaining days and estimated cost |
 | [Resolve distributor identity](#distributor-identity-resolution) | CNPJ, official name and legacy slug |
 | [Find municipal coverage](#municipality-distributor-lookup) | IBGE code and observed coverage |
 | [Search current tariffs](#advanced-tariff-search) | TE/TUSD, class, state and unit |
@@ -73,6 +74,7 @@ The project was developed to simplify electricity tariff data integration and su
 ## Features
 
 - Equipment consumption and regulated cost calculator from explicit power and usage.
+- Billing-cycle consumption projection using observed daily average and reference TE/TUSD cost.
 - Read-only MCP integration for AI agents and compatible clients
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
@@ -113,6 +115,7 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
 | POST | `/tarifas/lote` | Read-only batch of 1–20 exact tariff lookups for devices and applications |
 | GET | `/tarifas/consumo/equipamento` | Estimate equipment kWh and residential B1 TE/TUSD cost |
+| GET | `/tarifas/consumo/projecao` | Project cycle kWh and residential B1 TE/TUSD cost |
 | GET | `/tarifas/simulacao/branca` | Simulate white vs conventional TE/TUSD with explicit kWh per period |
 | GET | `/tarifas/comparacao` | Compare official TE/TUSD for 2–10 distributors on the same date and category |
 | GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
@@ -652,6 +655,33 @@ In the official snapshot collected on 2026-12-28, the historical reference has T
 - **400:** missing, repeated, malformed, unsupported or out-of-range query parameters.
 - **503:** missing, expired or future-dated cache; retry after 60 seconds. No request refreshes the cache.
 - **Limitations:** a single reference tariff applies to the full usage estimate; days are not a dated billing cycle. No flags, taxes, minimum consumption charges, demand charges, discounts or other charges; not a final bill. Actual power and usage may vary. Source: [ANEEL application tariffs](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
+
+## Monthly consumption projection
+
+`GET /tarifas/consumo/projecao` extrapolates cumulative consumption measured from the beginning of the billing cycle assuming a constant daily average. Suitable, for example, for IoT meters and apps tracking consumption during a cycle. It is not a statistical forecast.
+
+| Required query parameter | Meaning |
+|---|---|
+| `cnpj` | Exact distributor CNPJ, 14 digits or standard mask |
+| `data` | Non-future tariff reference date, YYYY-MM-DD (Brasília) |
+| `inicio_ciclo` | First complete day of the cycle and observation |
+| `fim_ciclo` | Last day of cycle, inclusive; may be in the future |
+| `fim_observacao` | Last complete observed day, inclusive, inside the cycle and not in the future |
+| `consumo_kwh` | Cumulative observed consumption in kWh from cycle start to observation end, 0–1000000, up to three decimal places |
+
+All dates are YYYY-MM-DD and inclusive. Cycle length is 1–62 days (API limit, not a regulatory rule). Use a decimal point, no exponential notation and one value per parameter. Example: 100 kWh in 10 days of a 31-day January 2025 cycle.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100'
+```
+
+Using the official snapshot of 2026-12-28: 10 kWh/day, 21 remaining days, 310 projected kWh and BRL 230.44 (TE 0.39062 + TUSD 0.35274 R$/kWh; REH 3.406/2024). The response includes `estimativa_completa`, `dados` (dates, day counts, observed kWh, `media_diaria_kwh`, `consumo_projetado_kwh`, status, match count, original tariff, `te_tusd`, `valor_estimado` and currency), `metodologia` and `fonte`. See the [full JSON example and schema in Swagger](https://tarifas-energia-api.onrender.com/docs).
+
+- **Method:** average = observed kWh / observed days; projection = average × cycle days. Displayed daily average and projected kWh are rounded to three decimals; BRL to cents, half away from zero. Cost uses the unrounded ratio.
+- **200:** exact conventional residential B1 tariff in R$/kWh at reference date. Missing or ambiguous rates retain the projection and return null tariff, summed rate and cost, even for zero consumption.
+- **400:** missing, duplicate, invalid, unknown or out-of-range parameter.
+- **503:** unavailable, expired or future-dated historical cache; `Retry-After: 60`. Does not force a refresh.
+- **Limits:** assumes constant daily consumption and one reference tariff for the entire cycle; does not forecast future rates or consumption changes. No tariff flags, taxes, minimum consumption, discounts or other charges; not a final bill. When observation covers the entire cycle, projected equals observed consumption. Source: [ANEEL application tariffs](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
 
 ## White tariff simulation
 
