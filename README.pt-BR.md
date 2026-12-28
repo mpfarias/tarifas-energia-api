@@ -4,11 +4,56 @@
 
 API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar distribuidoras e estimar custos de consumo de energia.
 
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
-![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
-![REST API](https://img.shields.io/badge/Architecture-REST%20API-blue)
-![Version](https://img.shields.io/badge/Version-1.0.0-green)
+<p align="center">
+  <a href="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml"><img alt="Testes automatizados" src="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/mpfarias/tarifas-energia-api?color=0e7490"></a>
+  <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white">
+  <img alt="REST API" src="https://img.shields.io/badge/API-REST-2563eb">
+  <img alt="MCP Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable%20HTTP-7c3aed">
+  <a href="https://tarifas-energia-api.onrender.com/distribuidoras/status"><img alt="Consultar status da API" src="https://img.shields.io/badge/API-verificar%20status-0e7490"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/mpfarias/tarifas-energia-api/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mpfarias/tarifas-energia-api?style=flat"></a>
+  <a href="https://github.com/mpfarias/tarifas-energia-api/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/mpfarias/tarifas-energia-api?style=flat"></a>
+  <a href="https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica"><img alt="Dados oficiais ANEEL" src="https://img.shields.io/badge/Data-ANEEL-0f766e"></a>
+</p>
+
+**API pública:** [`https://tarifas-energia-api.onrender.com`](https://tarifas-energia-api.onrender.com) · **MCP:** `https://tarifas-energia-api.onrender.com/mcp`
+
+[Endpoints](#endpoints-da-api) · [Instalação](#como-começar) · [Metodologia](#metodologia-tarifária-e-fontes-oficiais) · [Testes](#testes) · [Licença](#licença)
+
+## Experimente agora
+
+Não é necessário cadastro ou chave de API para consultar os endpoints públicos. Comece por uma consulta de leitura:
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&limite=3'
+```
+
+[Consultar status da API](https://tarifas-energia-api.onrender.com/distribuidoras/status) · [Bandeira vigente](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual) · [Histórico de bandeiras](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/historico)
+
+> [!IMPORTANT]
+> TE e TUSD são componentes tarifários homologados, não o valor final da fatura. Consulte as unidades, a vigência e os metadados da fonte. Dados indisponíveis ou ambíguos não devem ser tratados como zero.
+
+## Explore as funcionalidades
+
+| O que você quer fazer? | Guia e exemplos |
+|---|---|
+| [Identificar distribuidoras](#identificação-de-distribuidoras) | CNPJ, nome oficial e slug legado |
+| [Localizar por município](#consulta-de-distribuidoras-por-município) | Código IBGE e cobertura observada |
+| [Consultar tarifas vigentes](#busca-avançada-de-tarifas) | TE/TUSD, classe, UF e unidade |
+| [Consultar tarifas históricas](#consulta-histórica-de-tarifas-tetusd) | Data de vigência e resolução |
+| [Analisar evolução](#evolução-histórica-de-tarifas-por-período) | Intervalos, lacunas e sobreposições |
+| [Comparar distribuidoras](#comparação-tarifária-entre-distribuidoras) | Mesma data, categoria e unidade |
+| [Simular tarifa branca](#simulação-de-tarifa-branca) | Consumo por posto tarifário |
+| [Integrar dispositivos IoT](#integração-iot-e-consulta-tarifária-em-lote) | Até 20 consultas exatas por lote |
+| [Integrar agentes de IA](#integração-com-ia-via-model-context-protocol-mcp) | Seis ferramentas MCP somente leitura |
+| [Estimar custos](#estimativa-de-custo-de-energia) | Projeção residencial com bandeira vigente |
+| [Consultar bandeiras](#bandeiras-tarifárias) | Histórico mensal e bandeira atual |
+
+Clique nos guias para ver parâmetros, exemplos e limitações. As respostas JSON mais extensas podem ser expandidas com um clique.
+
+---
 
 ## Visão geral
 
@@ -62,13 +107,17 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | GET | `/tarifas/filtro` | Pesquisa tarifas oficiais de aplicação vigentes com paginação |
 | GET | `/distribuidoras/status` | Consulta status da API |
 | GET | `/distribuidoras/bandeira/atual` | Consulta bandeira tarifária atual |
+| GET | `/distribuidoras/bandeira/historico` | Consulta histórico mensal de bandeiras efetivas |
 | GET | `/distribuidoras/cache` | Consulta distribuidoras armazenadas em cache |
+| GET | `/distribuidoras` | Lista tarifas residenciais vigentes em cache |
 | GET | `/distribuidoras/slugs` | Lista identificadores de distribuidoras |
 | GET | `/distribuidoras/selecionaveis` | Lista distribuidoras selecionáveis |
 | GET | `/distribuidoras/buscar?nome=NAME` | Busca distribuidoras por nome |
 | GET | `/distribuidoras/estado/:uf` | Filtra distribuidoras por UF |
 | GET | `/distribuidoras/:slug` | Consulta uma distribuidora específica |
 | POST | `/distribuidoras/projecao` | Estima custos de consumo de energia |
+
+**Metadados da fonte:** `GET /distribuidoras/atualizar/csv-url` consulta a URL do CSV oficial da ANEEL. Apesar do nome, não atualiza o cache. Não é necessário para consumir os dados da API.
 
 ## Identificação de distribuidoras
 
@@ -83,6 +132,9 @@ curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?id
 ```
 
 Exemplo de resposta das capturas de 28 de dezembro de 2026 (metadados das fontes e aliases podem mudar):
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -145,6 +197,8 @@ Exemplo de resposta das capturas de 28 de dezembro de 2026 (metadados das fontes
 }
 ```
 
+</details>
+
 - **200:** um CNPJ correspondente; `dados` inclui nomes tarifários vigentes, razão social do INDGER (pode ser nula), aliases e respectivas fontes, além dos slugs residenciais legados utilizáveis e inequívocos. `tarifa_vigente_disponivel` indica a existência de tarifa de aplicação comum vigente na cobertura compatível com a base avançada, não a disponibilidade de todas as categorias.
 - **400:** identificador inválido, ausente ou repetido, ou parâmetro de consulta não suportado.
 - **404:** nenhuma correspondência nas fontes consultadas (isso não significa que a entidade não exista).
@@ -162,6 +216,9 @@ curl 'https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras
 ```
 
 Exemplo de resposta da captura inicial publicada:
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -189,6 +246,8 @@ Exemplo de resposta da captura inicial publicada:
   }
 }
 ```
+
+</details>
 
 - **HTTP 200:** código municipal válido, com `unica_observada`, `multiplas_observadas` ou `sem_registros` (lista vazia de distribuidoras). Múltiplas distribuidoras são retornadas em ordem crescente de CNPJ, nunca selecionadas automaticamente por porte ou nome. Por exemplo, `4219002` (Urussanga, SC) tem múltiplas prestadoras observadas.
 - **HTTP 400:** código malformado; **HTTP 404:** código de sete dígitos ausente da referência IBGE. A consulta é independente do cache tarifário em tempo real e não dispara requisições externas.
@@ -234,6 +293,9 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 
 Exemplo de resposta da captura ANEEL de 28 de dezembro de 2026 (valores e metadados mudam com atualizações oficiais):
 
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+
 ```json
 {
   "sucesso": true,
@@ -264,6 +326,8 @@ Exemplo de resposta da captura ANEEL de 28 de dezembro de 2026 (valores e metada
 }
 ```
 
+</details>
+
 - **Cobertura:** [base oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), registros comuns de consumo (`DscDetalhe` e `SigAgenteAcessante` iguais a `Não se aplica`); exclui geração, SCEE, APE, outras categorias de detalhe especial, tarifas de base econômica e unidades não suportadas. Inclui rótulos de tarifas convencionais, horárias e sociais quando publicados, mas não calcula descontos ou elegibilidade.
 - **Unidades:** valores oficiais em R$/MWh são divididos por 1.000; tarifas de demanda em R$/kW permanecem inalteradas. TE e TUSD são valores oficiais separados, com sinal (alguns componentes de tarifas sociais podem ser negativos). Não some tarifas de demanda e energia nem as trate como preços finais com impostos, taxas ou bandeiras. Resolução oficial ausente é retornada como null; nenhuma resolução é inferida. Cobertura estadual desconhecida é uma lista vazia.
 - **Vigência:** início e fim inclusivos no fuso horário de Brasília. Este endpoint não fornece tarifas históricas. O cache alimentado por leitura contínua do CSV é atualizado na inicialização e a cada 24 horas, com nova tentativa em um minuto após falha; um cache previamente validado pode ser utilizado por até sete dias corridos, respeitando a vigência na data atual. Tarifas com início nos sete dias seguintes são mantidas internamente para lidar com mudanças de data. A resposta expõe datas de coleta e geração da base; `X-Tariff-Source` identifica o CSV em tempo real (`aneel-csv`) ou a captura versionada de inicialização (`aneel-snapshot`), e `X-Tariff-Data-Date` identifica sua data de coleta. A captura oficial validada de inicialização é utilizável por até sete dias corridos, com as mesmas verificações de vigência por registro; dados em tempo real a substituem atomicamente. Durante a manutenção, execute `node scripts/updateAdvancedTariffSnapshot.js` e `npm test` para atualizar a captura pelo menos semanalmente, após verificar a fonte e o diff. A captura inicial é datada de 2026-12-28.
@@ -291,6 +355,9 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=0752266900
 ```
 
 Exemplo da base oficial coletada em 28 de dezembro de 2026:
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -325,6 +392,8 @@ Exemplo da base oficial coletada em 28 de dezembro de 2026:
   }
 }
 ```
+
+</details>
 
 - **Fonte:** [base de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), [dicionário de dados](https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/2d3478e0-8aa0-4cd4-81a7-5f8967cd8804/download/dd-tarifas-por-distribuidora.pdf), [exemplo de Resolução Homologatória 3.276/2023](https://www2.aneel.gov.br/cedoc/reh20233276.pdf). Cada registro preserva a resolução de origem.
 - **Unidades e cobertura:** os mesmos filtros de tarifas comuns de aplicação da busca avançada de tarifas vigentes; TE e TUSD em R$/MWh são divididas por 1.000; tarifas de demanda em R$/kW permanecem inalteradas. Inclui componentes tarifários oficiais negativos quando publicados; exclui categorias de detalhe especial, tarifas de base econômica, geração e unidades não suportadas. Não calcula contas finais, bandeiras, impostos, custos mínimos, descontos ou elegibilidade.
@@ -361,6 +430,9 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/evolucao' \
 ```
 
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026:
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -431,6 +503,8 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026:
 }
 ```
 
+</details>
+
 - **Intervalos:** preservam `inicio_vigencia`, `fim_vigencia` e resolução originais; `inicio_intervalo` e `fim_intervalo` são recortados ao período solicitado. Ordenação por início/fim recortados e depois pelo registro canônico; a paginação é por registro, não por dia.
 - **Cobertura:** calculada sobre todo o período filtrado antes da paginação. `dias_sem_registro`, `dias_com_um_registro` e `dias_com_multiplos_registros` dividem o total de dias solicitados; `lacunas` e `sobreposicoes` listam intervalos contíguos com limites inclusivos. Registros oficiais distintos, inclusive com valores iguais, são preservados, sem escolher uma resolução arbitrariamente. Ausência de registro não equivale a tarifa zero e sobreposições não devem ser somadas. Não há interpolação, média, inferência de tarifas ou cálculo percentual de reajuste.
 - **HTTP 200:** `encontrado` ou resultado vazio com `cnpj_sem_registros`, `sem_correspondencia_aos_filtros` ou `sem_vigencia_no_intervalo`. Páginas além dos resultados ficam vazias, mas mantêm a cobertura e os totais. **HTTP 400:** entrada ausente, malformada, repetida ou não suportada, datas/unidades/paginação inválidas. **HTTP 503:** índice histórico indisponível/vencido, `Retry-After: 60`.
@@ -465,6 +539,9 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/comparacao' \
 ```
 
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -532,6 +609,8 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
 }
 ```
 
+</details>
+
 - **HTTP 200:** uma entrada por CNPJ solicitado. `encontrado` significa exatamente um registro correspondente; `te_tusd` é a soma com sinal dos componentes oficiais TE e TUSD arredondada a oito casas decimais na unidade solicitada. Ausências retornam `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros`. Múltiplos registros distintos retornam `multiplos_registros`; consulte o endpoint histórico para todos os candidatos. Entradas ausentes ou ambíguas possuem `tarifa` e `te_tusd` nulos, nunca uma tarifa presumida. `comparacao_completa` é verdadeiro somente quando cada CNPJ solicitado tem exatamente uma correspondência.
 - **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`. Utiliza o mesmo [conjunto oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), atualização diária, captura de inicialização, metadados de fonte e cabeçalhos de proveniência do endpoint histórico. Não realiza download por requisição.
 - **Limitações:** comparação informativa apenas dos componentes homologados, não um ranking, conta final, impostos, bandeiras, subsídios, consumo real ou recomendação de troca de distribuidora. Não presume elegibilidade ou cobertura territorial. Categorias e unidades diferentes não podem ser misturadas em uma solicitação. Os endpoints existentes permanecem inalterados.
@@ -564,6 +643,9 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca' \
 ```
 
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -677,6 +759,8 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
 }
 ```
 
+</details>
+
 - **Cálculo:** branca = soma de kWh × (TE + TUSD) nos três postos; convencional = kWh total × (TE + TUSD) da tarifa convencional. Cada total é arredondado uma única vez aos centavos (empates para longe de zero) com aritmética decimal inteira. A diferença é convencional menos branca usando os dois totais arredondados; positiva indica componentes homologados estimados menores na branca, negativa indica maiores. Não é uma previsão de economia na conta final.
 - **HTTP 200:** `simulacao_completa` é verdadeiro somente quando as quatro tarifas são únicas. Registros oficiais, resoluções, vigências, contagens e situações individuais são preservados. Tarifas ausentes ou ambíguas usam as mesmas situações dos endpoints histórico e de comparação; `multiplos_registros` indica correspondências concorrentes. Em qualquer caso incompleto, os três valores monetários estimados são nulos, nunca presumidos.
 - **HTTP 400:** parâmetros inválidos/repetidos/desconhecidos, ausências, data inválida, subgrupo não suportado ou consumo fora dos limites. **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`.
@@ -734,6 +818,9 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/lote' \
 ```
 
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
+
+<details>
+<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
 
 ```json
 {
@@ -803,6 +890,8 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
   }
 }
 ```
+
+</details>
 
 - **HTTP 200:** um resultado por item, na ordem de entrada, preservando `id`, CNPJ normalizado, data, situação, resolução/vigência (quando único), contagem e `te_tusd` (soma com sinal arredondada a oito casas decimais na unidade solicitada). `lote_completo` é verdadeiro somente quando todos os itens possuem tarifa única. Ausências retornam `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros`; registros concorrentes retornam `multiplos_registros`. Itens ausentes ou ambíguos possuem `tarifa` e `te_tusd` nulos; os demais itens válidos permanecem disponíveis. Não presume nem calcula médias tarifárias.
 - **HTTP 400:** campos inválidos/ausentes/adicionais, IDs duplicados, JSON malformado ou lote fora dos limites; entradas inválidas rejeitam todo o lote antes da consulta. **HTTP 415:** tipo de conteúdo não suportado. **HTTP 413:** corpo acima do limite existente de 100 KiB do parser JSON da aplicação. Erros do parser podem não ser JSON. **HTTP 503:** cache histórico indisponível ou expirado; `Retry-After: 60`. A requisição válida utiliza as mesmas [tarifas oficiais de aplicação ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), metadados e regras de atualização do endpoint histórico. `X-Tariff-Source` e `X-Tariff-Data-Date` identificam a captura compartilhada pelo lote.
@@ -912,6 +1001,24 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/mcp' \
 
 O SDK gerencia a inicialização, notificação de inicialização concluída e descoberta das ferramentas. Cada requisição contém uma única mensagem JSON-RPC (sem lotes no transporte); use `batch_tariff_lookup` para várias consultas tarifárias. Requisições subsequentes utilizam o cabeçalho `MCP-Protocol-Version` negociado. Respostas JSON sem estado de sessão; não há IDs de sessão, stream de eventos GET, acesso entre origens via navegador nem gestão de sessões por DELETE. Origin não autorizado é rejeitado (403); somente POST é aceito (405). Limite JSON de 32 KiB, sem corpos compactados (415), máximo de oito requisições simultâneas por instância (429 com Retry-After) e limite de 128 KiB para os dados serializados de cada ferramenta (restrinja filtros ou páginas se excedido). Os argumentos são estritamente validados; todas as seis ferramentas são anotadas como somente leitura. Sem URLs arbitrárias, comandos, operações de escrita, controle de dispositivos ou mutação do cache. A compatibilidade com cada aplicativo de IA depende do suporte a transporte e versões de protocolo MCP.
 
+## Bandeiras tarifárias
+
+Consulte a bandeira do mês vigente ou a série mensal disponível. Os valores são adicionais tarifários em **R$/kWh**, e não a tarifa total de energia.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual'
+curl 'https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/historico'
+```
+
+| Campo em `dados` | Significado |
+|---|---|
+| `mes` | Competência mensal no formato YYYY-MM |
+| `tipo` | `verde`, `amarela`, `vermelha` ou `escassez_hidrica` |
+| `valor_adicional_kwh` | Adicional da bandeira, em R$/kWh |
+| `patamar` | 1 ou 2, somente quando a bandeira é vermelha |
+
+O endpoint atual retorna um objeto; o histórico, uma lista ordenada por competência. Quando a bandeira vigente não está disponível, a consulta atual retorna HTTP 503, sem presumir a bandeira verde. Veja a [metodologia](#metodologia-tarifária-e-fontes-oficiais) para fontes e regras de contingência.
+
 ## Exemplo de requisição
 
 ### Estimativa de custo de energia
@@ -971,6 +1078,8 @@ A aplicação carrega o cache na inicialização e o atualiza a cada hora. Requi
 GET /carregar-cache
 ```
 
+> Rota de manutenção local: não é necessária para consumidores da API. Não acione para verificar disponibilidade; use `/distribuidoras/status`.
+
 ## Metodologia tarifária e fontes oficiais
 
 - Endpoints legados de distribuidoras: somente tarifas de aplicação residenciais B1 convencionais (subclasse residencial comum, excluindo tarifas sociais e compensação de geração distribuída).
@@ -979,6 +1088,14 @@ GET /carregar-cache
 - `GET /distribuidoras/bandeira/historico` disponibiliza bandeiras mensais (captura inicial de janeiro de 2015 a dezembro de 2026, atualizada pela fonte oficial).
 - Dados oficiais: https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica e https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42.
 - A base tarifária da ANEEL não contém campo de UF. A API cruza o CNPJ com uma captura oficial dos dados comerciais INDGER de unidades consumidoras ativas por município IBGE (ver `data/distribuidoras-uf.json`). `estados` lista UFs observadas; `estado` é a única UF quando inequívoca, ou null. `referencia_estados` é a competência dos registros. O filtro por UF aceita cobertura em múltiplos estados. Esta é cobertura de atendimento observada, não o perímetro legal da concessão; CNPJs desconhecidos permanecem sem classificação geográfica. A captura deve ser atualizada separadamente quando a ANEEL publicar novos dados geográficos.
+
+### Resiliência a indisponibilidades da ANEEL
+
+O serviço inicializa a partir de uma captura verificada de tarifas de aplicação residenciais B1 da ANEEL (2026-12-25), quando disponível, e em seguida busca imediatamente os dados oficiais. Atualizações malsucedidas são repetidas após um minuto, enquanto as atualizações de rotina do cache residencial continuam a cada hora. Um cache tarifário é utilizável por no máximo sete dias corridos após a coleta e nunca além da vigência de cada tarifa. Respostas tarifárias incluem `X-Tariff-Source` e `X-Tariff-Data-Date`; dados indisponíveis retornam HTTP 503 com `Retry-After`, em vez de um HTTP 404 enganoso. A captura versionada deve ser atualizada a partir da base oficial ao menos semanalmente; ela não substitui os dados em tempo real.
+
+### Bandeiras anunciadas oficialmente e ainda não incorporadas à base de dados
+
+O anúncio da ANEEL de [23 de dezembro de 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirma bandeira verde para janeiro de 2027 (R$ 0/kWh). A contingência separada para a competência exata cobre esse mês caso esteja ausente da base de dados da ANEEL. A base oficial tem precedência, e o anúncio passa a integrar o endpoint histórico somente a partir da competência de vigência. Dezembro permanece como bandeira atual até janeiro começar no horário de Brasília; competências desconhecidas não são inferidas.
 
 ## Testes
 
@@ -1032,11 +1149,3 @@ Desenvolvedor de software com foco em inteligência artificial aplicada, automa�
 - [LinkedIn](https://www.linkedin.com/in/mpfarias/)
 - [GitHub](https://github.com/mpfarias)
 - [Site profissional](https://www.marcelofarias.dev.br)
-
-### Resiliência a indisponibilidades da ANEEL
-
-O serviço inicializa a partir de uma captura verificada de tarifas de aplicação residenciais B1 da ANEEL (2026-12-25), quando disponível, e em seguida busca imediatamente os dados oficiais. Atualizações malsucedidas são repetidas após um minuto, enquanto as atualizações de rotina do cache residencial continuam a cada hora. Um cache tarifário é utilizável por no máximo sete dias corridos após a coleta e nunca além da vigência de cada tarifa. Respostas tarifárias incluem `X-Tariff-Source` e `X-Tariff-Data-Date`; dados indisponíveis retornam HTTP 503 com `Retry-After`, em vez de um HTTP 404 enganoso. A captura versionada deve ser atualizada a partir da base oficial ao menos semanalmente; ela não substitui os dados em tempo real.
-
-### Bandeiras anunciadas oficialmente e ainda não incorporadas à base de dados
-
-O anúncio da ANEEL de [23 de dezembro de 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirma bandeira verde para janeiro de 2027 (R$ 0/kWh). A contingência separada para a competência exata cobre esse mês caso esteja ausente da base de dados da ANEEL. A base oficial tem precedência, e o anúncio passa a integrar o endpoint histórico somente a partir da competência de vigência. Dezembro permanece como bandeira atual até janeiro começar no horário de Brasília; competências desconhecidas não são inferidas.

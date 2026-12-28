@@ -1,15 +1,59 @@
-
 # Brazilian Electricity Tariffs API
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
 A REST API for accessing Brazilian electricity tariff data, querying electricity distributors, and estimating energy consumption costs.
 
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
-![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
-![REST API](https://img.shields.io/badge/Architecture-REST%20API-blue)
-![Version](https://img.shields.io/badge/Version-1.0.0-green)
+<p align="center">
+  <a href="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml"><img alt="Automated tests" src="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/mpfarias/tarifas-energia-api?color=0e7490"></a>
+  <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white">
+  <img alt="REST API" src="https://img.shields.io/badge/API-REST-2563eb">
+  <img alt="MCP Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable%20HTTP-7c3aed">
+  <a href="https://tarifas-energia-api.onrender.com/distribuidoras/status"><img alt="Check API status" src="https://img.shields.io/badge/API-check%20status-0e7490"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/mpfarias/tarifas-energia-api/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mpfarias/tarifas-energia-api?style=flat"></a>
+  <a href="https://github.com/mpfarias/tarifas-energia-api/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/mpfarias/tarifas-energia-api?style=flat"></a>
+  <a href="https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica"><img alt="Official ANEEL data" src="https://img.shields.io/badge/Data-ANEEL-0f766e"></a>
+</p>
+
+**Public API:** [`https://tarifas-energia-api.onrender.com`](https://tarifas-energia-api.onrender.com) · **MCP:** `https://tarifas-energia-api.onrender.com/mcp`
+
+[Endpoints](#api-endpoints) · [Installation](#getting-started) · [Methodology](#tariff-methodology-and-official-sources) · [Tests](#tests) · [License](#license)
+
+## Quick start
+
+No account or API key is required for public queries. Start with a read-only request:
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&limite=3'
+```
+
+[Check API status](https://tarifas-energia-api.onrender.com/distribuidoras/status) · [Current tariff flag](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual) · [Tariff flag history](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/historico)
+
+> [!IMPORTANT]
+> TE and TUSD are regulated tariff components, not the final electricity bill. Check units, validity and source metadata. Unavailable or ambiguous data must not be treated as zero.
+
+## Explore the capabilities
+
+| What do you want to do? | Guide and examples |
+|---|---|
+| [Resolve distributor identity](#distributor-identity-resolution) | CNPJ, official name and legacy slug |
+| [Find municipal coverage](#municipality-distributor-lookup) | IBGE code and observed coverage |
+| [Search current tariffs](#advanced-tariff-search) | TE/TUSD, class, state and unit |
+| [Look up historical tariffs](#historical-tariff-lookup-tetusd) | Validity date and resolution |
+| [Analyze tariff evolution](#historical-tariff-evolution-by-period) | Intervals, gaps and overlaps |
+| [Compare distributors](#comparable-tariffs-across-distributors) | Same date, category and unit |
+| [Simulate white tariff](#white-tariff-simulation) | Consumption by time-of-use period |
+| [Integrate IoT devices](#iot-integration-and-bounded-batch-tariff-lookup) | Up to 20 exact lookups per batch |
+| [Connect AI agents](#ai-integration-via-model-context-protocol-mcp) | Six read-only MCP tools |
+| [Estimate costs](#energy-cost-estimation) | Residential estimate with current tariff flag |
+| [Query tariff flags](#tariff-flags) | Monthly history and current flag |
+
+Select a guide for parameters, examples and limitations. Expand the longer JSON responses with a click.
+
+---
 
 ## Overview
 
@@ -63,13 +107,17 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
 | GET | `/distribuidoras/status` | Check API status |
 | GET | `/distribuidoras/bandeira/atual` | Retrieve current tariff flag |
+| GET | `/distribuidoras/bandeira/historico` | Retrieve effective monthly tariff flag history |
 | GET | `/distribuidoras/cache` | Retrieve cached distributors |
+| GET | `/distribuidoras` | List cached current residential tariffs |
 | GET | `/distribuidoras/slugs` | List distributor identifiers |
 | GET | `/distribuidoras/selecionaveis` | List selectable distributors |
 | GET | `/distribuidoras/buscar?nome=NAME` | Search distributors by name |
 | GET | `/distribuidoras/estado/:uf` | Filter distributors by state |
 | GET | `/distribuidoras/:slug` | Retrieve a specific distributor |
 | POST | `/distribuidoras/projecao` | Estimate energy consumption costs |
+
+**Source metadata:** `GET /distribuidoras/atualizar/csv-url` looks up the official ANEEL CSV URL. Despite its name, it does not refresh the cache. API consumers do not need this route.
 
 ## Distributor identity resolution
 
@@ -84,6 +132,9 @@ curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?id
 ```
 
 Example response from the 28 December 2026 snapshots (source metadata and aliases can change):
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -146,6 +197,8 @@ Example response from the 28 December 2026 snapshots (source metadata and aliase
 }
 ```
 
+</details>
+
 - **200:** one matching CNPJ; `dados` includes the current tariff names, INDGER legal name (nullable), aliases and provenance, and currently usable unambiguous residential slugs. `tarifa_vigente_disponivel` means a current ordinary application tariff exists in the advanced dataset's supported coverage, not that every category is available.
 - **400:** invalid/missing/repeated identifier or unsupported query parameter.
 - **404:** no match in the consulted sources (not a statement that the entity does not exist).
@@ -163,6 +216,9 @@ curl 'https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras
 ```
 
 Example response from the initial published snapshot:
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -190,6 +246,8 @@ Example response from the initial published snapshot:
   }
 }
 ```
+
+</details>
 
 - **HTTP 200:** valid municipality code with `unica_observada`, `multiplas_observadas`, or `sem_registros` (empty distributor array). Multiple distributors are returned in ascending CNPJ order, never automatically selected by size or name. For example, `4219002` (Urussanga, SC) has multiple observed providers.
 - **HTTP 400:** malformed code; **HTTP 404:** seven-digit code absent from the IBGE reference. The lookup is independent of the live tariff cache and does not initiate upstream network requests.
@@ -235,6 +293,9 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 
 Example response from the ANEEL capture of 28 December 2026 (values and metadata change with official updates):
 
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
+
 ```json
 {
   "sucesso": true,
@@ -265,6 +326,8 @@ Example response from the ANEEL capture of 28 December 2026 (values and metadata
 }
 ```
 
+</details>
+
 - **Coverage:** [ANEEL official application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), ordinary consumption records (`DscDetalhe` and `SigAgenteAcessante` equal to `Não se aplica`); excludes generation, SCEE, APE, other special-detail categories, economic-base rates and unsupported units. Includes conventional, time-of-use and social tariff labels where published, but does not calculate discounts or eligibility.
 - **Units:** official R$/MWh values are divided by 1,000; demand rates in R$/kW are unchanged. TE and TUSD are separate, signed official values (some social tariff components can be negative). Do not add demand and energy rates or treat these as final prices with taxes, fees or flags. A missing official resolution is returned as null; no resolution is inferred. Unknown state coverage is an empty array.
 - **Validity:** inclusive start/end date in the Brasília time zone. The endpoint does not serve historical rates. A streamed CSV cache is refreshed at startup and every 24 hours, with a one-minute retry after failure; a previously validated cache can be served for up to 7 calendar days with current-date checks. Tariffs beginning in the following 7 days are retained internally to handle date transitions. The response exposes retrieval and dataset generation dates; `X-Tariff-Source` identifies live CSV (`aneel-csv`) or the versioned startup snapshot (`aneel-snapshot`), and `X-Tariff-Data-Date` identifies its retrieval date. A validated official startup snapshot is usable for at most seven calendar days, with the same per-row validity checks; live data replaces it atomically. During maintenance, run `node scripts/updateAdvancedTariffSnapshot.js` and `npm test` to refresh the snapshot at least weekly after verifying the source and diff. The initial capture is dated 2026-12-28.
@@ -292,6 +355,9 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=0752266900
 ```
 
 Example from the official dataset collected on 28 December 2026:
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -326,6 +392,8 @@ Example from the official dataset collected on 28 December 2026:
   }
 }
 ```
+
+</details>
 
 - **Source:** [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), [data dictionary](https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/2d3478e0-8aa0-4cd4-81a7-5f8967cd8804/download/dd-tarifas-por-distribuidora.pdf), [example homologating resolution 3.276/2023](https://www2.aneel.gov.br/cedoc/reh20233276.pdf). Each record retains its source resolution.
 - **Units and coverage:** same ordinary application tariff filters as the advanced current search; TE and TUSD from R$/MWh are divided by 1,000; R$/kW demand rates are unchanged. Includes negative official tariff components where published; excludes special-detail categories, economic-base rates, generation and unsupported units. Does not calculate final bills, flags, taxes, minimum charges, discounts or eligibility.
@@ -362,6 +430,9 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/evolucao' \
 ```
 
 Example response from the official 28 December 2026 capture:
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -432,6 +503,8 @@ Example response from the official 28 December 2026 capture:
 }
 ```
 
+</details>
+
 - **Intervals:** preserve original `inicio_vigencia`, `fim_vigencia`, and resolution; `inicio_intervalo` and `fim_intervalo` are clipped to the requested window. Sort by clipped start/end then canonical record; pagination covers records, not calendar days.
 - **Coverage:** calculated across the full filtered window before pagination. `dias_sem_registro`, `dias_com_um_registro`, and `dias_com_multiplos_registros` partition all requested days; `lacunas` and `sobreposicoes` list contiguous inclusive date ranges. Multiple distinct official records, even with equal amounts, are preserved rather than selecting an arbitrary resolution. Missing days are not zero tariffs and overlapping records must not be added. No interpolation, averaging, inferred rates or percentage change is performed.
 - **HTTP 200:** `encontrado` or an empty result with `cnpj_sem_registros`, `sem_correspondencia_aos_filtros`, or `sem_vigencia_no_intervalo`. Pages beyond the results are empty but retain coverage and totals. **HTTP 400:** missing, malformed, repeated or unsupported input, invalid dates/units/pagination. **HTTP 503:** historical index unavailable/expired, `Retry-After: 60`.
@@ -466,6 +539,9 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/comparacao' \
 ```
 
 Example response from the 28 December 2026 official capture (source dates may change):
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -533,6 +609,8 @@ Example response from the 28 December 2026 official capture (source dates may ch
 }
 ```
 
+</details>
+
 - **HTTP 200:** one entry per requested CNPJ. `encontrado` means exactly one matching row; `te_tusd` is the signed sum of official TE and TUSD rounded to eight decimal places in the requested unit. Missing rows report `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros`. Multiple distinct matches report `multiplos_registros`; inspect the historical endpoint for all candidates. Missing and ambiguous entries have null `tarifa` and `te_tusd`, never a guessed rate. `comparacao_completa` is true only when every requested CNPJ has exactly one match.
 - **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`. The same official [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), daily refresh, startup snapshot, source metadata and provenance headers as the historical endpoint are used. No download per request.
 - **Limitations:** informative comparison of regulated components only, not a ranking, final electricity bill, taxes, flags, subsidies, actual consumption or recommendation to change distributor. No eligibility or territorial coverage is inferred. Different categories and units cannot be mixed within a request. Existing endpoints remain unchanged.
@@ -565,6 +643,9 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca' \
 ```
 
 Example response using the official capture of 28 December 2026 (source dates may change):
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -678,6 +759,8 @@ Example response using the official capture of 28 December 2026 (source dates ma
 }
 ```
 
+</details>
+
 - **Calculation:** white = sum of kWh × (TE + TUSD) for all three periods; conventional = total kWh × (TE + TUSD) for the conventional rate. Both totals are rounded once to cents (half away from zero) using integer decimal arithmetic. The difference is conventional minus white using the two rounded totals; positive means lower estimated regulated components under white, negative means higher. It is not a prediction of final bill savings.
 - **HTTP 200:** `simulacao_completa` is true only when all four rates are unique. Source rows, their resolution and validity, counts and individual statuses are retained. Missing/ambiguous rates use the same historical/ comparison status names; `multiplos_registros` indicates competing matches. In any incomplete case all three estimated monetary values are null, never guessed.
 - **HTTP 400:** invalid/repeated/unknown parameters, missing values, invalid date, unsupported subgroup or consumption outside bounds. **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`.
@@ -735,6 +818,9 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/lote' \
 ```
 
 Example response from the official 28 December 2026 capture (source dates may change):
+
+<details>
+<summary><strong>Expand JSON response example</strong></summary>
 
 ```json
 {
@@ -804,6 +890,8 @@ Example response from the official 28 December 2026 capture (source dates may ch
   }
 }
 ```
+
+</details>
 
 - **HTTP 200:** one result per item, in input order, preserving `id`, normalized CNPJ, date, status, resolution/validity (when unique), count and `te_tusd` (signed sum rounded to eight decimals in the requested unit). `lote_completo` is true only if all items have a unique rate. No valid record yields `cnpj_sem_registros`, `sem_vigencia_na_data` or `sem_correspondencia_aos_filtros`; competing records yield `multiplos_registros`. Missing or ambiguous items set `tarifa` and `te_tusd` to null; other valid items remain available. No inferred or averaged rates.
 - **HTTP 400:** invalid/missing/extra fields, duplicate IDs, malformed JSON or an out-of-bounds batch; invalid input rejects the whole batch before lookup. **HTTP 415:** unsupported content type. **HTTP 413:** body exceeds the application's existing 100 KiB JSON parser limit. Parser-level errors may be non-JSON. **HTTP 503:** historical cache unavailable or expired; `Retry-After: 60`. Any valid request uses the same [ANEEL official application tariffs](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), source metadata and freshness rules as the historical endpoint. `X-Tariff-Source` and `X-Tariff-Data-Date` identify the snapshot shared by the batch.
@@ -913,6 +1001,24 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/mcp' \
 
 The SDK handles initialization, initialized notification and tool discovery. Each request carries a single JSON-RPC message (no batches at transport level); use `batch_tariff_lookup` for multiple tariff queries. Subsequent requests use the negotiated `MCP-Protocol-Version` header. Stateless JSON responses; no session IDs, GET event stream, browser cross-origin access or DELETE session management. Requests with an unapproved Origin are rejected (403); only POST is supported (405). JSON body limit: 32 KiB, no compressed bodies (415), maximum eight concurrent requests per instance (429 with Retry-After), and a 128 KiB serialized tool-data limit (narrow filters or pages if exceeded). Tool arguments are strictly validated and all six tools are annotated read-only. No arbitrary URLs, commands, write operations, device control or cache mutation. Compatibility with individual AI applications depends on their supported MCP transport and protocol versions.
 
+## Tariff flags
+
+Query the current month's flag or the available monthly history. Values represent tariff-flag surcharges in **R$/kWh**, not the total electricity rate.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual'
+curl 'https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/historico'
+```
+
+| Field in `dados` | Meaning |
+|---|---|
+| `mes` | Monthly period in YYYY-MM format |
+| `tipo` | `verde`, `amarela`, `vermelha` or `escassez_hidrica` |
+| `valor_adicional_kwh` | Tariff-flag surcharge in R$/kWh |
+| `patamar` | 1 or 2, only when the flag is red |
+
+The current endpoint returns an object; history returns a list sorted by month. If the current flag is unavailable, the current endpoint returns HTTP 503 rather than assuming green. See the [methodology](#tariff-methodology-and-official-sources) for sources and fallback rules.
+
 ## Example Request
 
 ### Energy Cost Estimation
@@ -972,6 +1078,8 @@ The application loads the cache at startup and refreshes it every hour. Concurre
 GET /carregar-cache
 ```
 
+> Local maintenance route: API consumers do not need it. Do not call it to check availability; use `/distribuidoras/status`.
+
 ## Tariff methodology and official sources
 
 - Legacy distributor endpoints: residential B1 conventional application tariffs only (ordinary residential subclass, excludes social tariffs and distributed-generation compensation).
@@ -980,6 +1088,14 @@ GET /carregar-cache
 - `GET /distribuidoras/bandeira/historico` exposes monthly flags (initial snapshot Jan 2015–Dec 2026; refreshed from the official data source).
 - Official data: https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica and https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42.
 - ANEEL's tariff dataset does not include a state field. The API joins CNPJ with an official INDGER commercial-data snapshot of active consumer units by IBGE municipality (see `data/distribuidoras-uf.json`). `estados` lists observed states; `estado` is the sole state when unambiguous, otherwise null. `referencia_estados` is the reporting month. State filtering accepts multi-state coverage. This is observed service coverage, not the legal concession perimeter; unknown CNPJs remain unclassified. The snapshot must be refreshed separately when ANEEL publishes new geographic data.
+
+### Resilience to ANEEL outages
+
+The service initializes from a verified ANEEL residential B1 application-tariff capture (2026-12-25) if available, then immediately fetches official data. Failed refreshes retry after one minute, while routine refreshes remain hourly. A tariff cache is usable for at most seven calendar days from retrieval and never beyond each tariff's validity. Tariff responses include `X-Tariff-Source` and `X-Tariff-Data-Date`; unavailable data returns HTTP 503 with `Retry-After` rather than a misleading 404. The committed snapshot should be refreshed from the official dataset at least weekly; it is not a replacement for live data.
+
+### Officially announced flags pending datastore ingestion
+
+The ANEEL announcement of [23 December 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirms green for January 2027 (R$0/kWh). The separate exact-month fallback covers that month if absent from the datastore. The datastore takes precedence, and the announcement enters the historical endpoint only from its effective month. December remains the current flag until January begins in Brasília time; unknown months are not inferred.
 
 ## Tests
 
@@ -1033,12 +1149,3 @@ Software developer focused on applied AI, automation, systems integration, and s
 - [LinkedIn](https://www.linkedin.com/in/mpfarias/)
 - [GitHub](https://github.com/mpfarias)
 - [Professional Website](https://www.marcelofarias.dev.br)
-
-
-### Resilience to ANEEL outages
-
-The service initializes from a verified ANEEL residential B1 application-tariff capture (2026-12-25) if available, then immediately fetches official data. Failed refreshes retry after one minute, while routine refreshes remain hourly. A tariff cache is usable for at most seven calendar days from retrieval and never beyond each tariff's validity. Tariff responses include `X-Tariff-Source` and `X-Tariff-Data-Date`; unavailable data returns HTTP 503 with `Retry-After` rather than a misleading 404. The committed snapshot should be refreshed from the official dataset at least weekly; it is not a replacement for live data.
-
-### Officially announced flags pending datastore ingestion
-
-The ANEEL announcement of [23 December 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirms green for January 2027 (R$0/kWh). The separate exact-month fallback covers that month if absent from the datastore. The datastore takes precedence, and the announcement enters the historical endpoint only from its effective month. December remains the current flag until January begins in Brasília time; unknown months are not inferred.
