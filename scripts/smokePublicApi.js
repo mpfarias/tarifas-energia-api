@@ -29,6 +29,7 @@ for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Objec
  if(op.operationId==='simulateWhiteTariff')assert.equal(val.valores_estimados.branca,216.95);
  if(op.operationId==='estimateEquipmentConsumption'){assert.equal(val.dados.consumo_kwh,288);assert.equal(val.dados.valor_estimado,214.09);}
  if(op.operationId==='projectMonthlyConsumption'){assert.equal(val.dados.dias_observados,10);assert.equal(val.dados.dias_restantes,21);assert.equal(val.dados.consumo_projetado_kwh,310);assert.equal(val.dados.valor_estimado,230.44);}
+ if(op.operationId==='estimateDetailedResidential'){assert.equal(val.dados.valor_te,117.19);assert.equal(val.dados.valor_tusd,105.82);assert.equal(val.dados.valor_bandeira,23.63);assert.equal(val.dados.valor_estimado,246.64);assert.equal(val.dados.bandeira.patamar,2);assert.equal(val.fonte_bandeira.origem,'acionamento_aneel');}
  if(op.operationId==='batchTariffLookup')assert.equal(val.lote_completo,true);
  ok(op.operationId);
 }
@@ -46,6 +47,12 @@ for(const [path,label] of [[projectionPath+'&consumo_kwh=1','duplicate consumpti
 }
 const noRate=await get(projectionPath.replace('07522669000192','00000000000000'));assert.equal(noRate.status,200);const projected=await noRate.json();assert.equal(projected.dados.consumo_projetado_kwh,310);assert.equal(projected.dados.valor_estimado,null);assert.equal(projected.estimativa_completa,false);ok('projection missing tariff remains null');
 const complete=await get(projectionPath.replace('fim_observacao=2025-01-10','fim_observacao=2025-01-31'));assert.equal(complete.status,200);const completed=await complete.json();assert.equal(completed.dados.consumo_projetado_kwh,100);assert.equal(completed.dados.dias_restantes,0);ok('projection complete cycle');
+const detailPath='/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true';
+for(const [path,label] of [[detailPath+'&consumo_kwh=1','duplicate consumption'],[detailPath.replace('bandeira_aplicavel=true','bandeira_aplicavel=false'),'unconfirmed flag applicability'],[detailPath.replace('data=2025-08-01','data=2025-02-30'),'invalid date']]){
+ const response=await get(path);assert.equal(response.status,400);assert.equal((await response.json()).sucesso,false);ok('detailed rejects '+label);
+}
+const partial=await get(detailPath.replace('07522669000192','00000000000000'));assert.equal(partial.status,200);const detail=await partial.json();assert.equal(detail.estimativa_completa,false);assert.equal(detail.dados.valor_te,null);assert.equal(detail.dados.valor_bandeira,23.63);assert.equal(detail.dados.valor_estimado,null);const detailSchema=api.paths['/tarifas/consumo/residencial'].get.responses['200'].content['application/json'].schema;assert.ok(ajv.compile(convert(detailSchema))(detail));ok('detailed missing tariff remains null and schema valid');
+const green=await get(detailPath.replace('data=2025-08-01','data=2025-01-01'));assert.equal(green.status,200);const greenDetail=await green.json();assert.equal(greenDetail.dados.valor_bandeira,0);assert.equal(greenDetail.dados.valor_estimado,223.01);ok('detailed verified green flag');
 const client=new Client({name:'release-regression',version:'1.0.0'});
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(root+'/mcp')));

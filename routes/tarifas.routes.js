@@ -11,7 +11,10 @@ import { parseEquipmentQuery, estimateEquipmentConsumption } from '../services/e
 
 import { parseMonthlyConsumptionQuery, projectMonthlyConsumption } from '../services/monthlyConsumptionModel.js';
 
-export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistory = getHistoricalSnapshot) {
+import flags, { announcedFlags } from '../data/bandeiras.js';
+import { parseDetailedResidentialQuery, estimateDetailedResidential } from '../services/detailedResidentialModel.js';
+
+export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistory = getHistoricalSnapshot, getFlags = () => ({history:flags,announcements:announcedFlags})) {
   const router = express.Router();
   router.get('/filtro', (req,res) => {
     let options;
@@ -75,6 +78,16 @@ export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistor
     catch(error) { return res.status(400).json({sucesso:false,erro:error.message}); }
     const snapshot=getHistory();
     const result=projectMonthlyConsumption(snapshot,options,SOURCE);
+    if(!result)return res.set('Retry-After','60').status(503).json({sucesso:false,erro:'Histórico tarifário temporariamente indisponível.'});
+    return res.set('X-Tariff-Source',snapshot.source??'aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
+  });
+  router.get('/consumo/residencial',(req,res)=>{
+    let options;
+    try { options=parseDetailedResidentialQuery(req.query); }
+    catch(error) { return res.status(400).json({sucesso:false,erro:error.message}); }
+    const snapshot=getHistory();
+    const {history,announcements}=getFlags();
+    const result=estimateDetailedResidential(snapshot,options,SOURCE,history,announcements);
     if(!result)return res.set('Retry-After','60').status(503).json({sucesso:false,erro:'Histórico tarifário temporariamente indisponível.'});
     return res.set('X-Tariff-Source',snapshot.source??'aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
   });

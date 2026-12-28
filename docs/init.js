@@ -4,7 +4,7 @@ const fixedGet = new Set([
   '/distribuidoras', '/distribuidoras/cache', '/distribuidoras/slugs',
   '/distribuidoras/selecionaveis', '/distribuidoras/buscar', '/identificadores/distribuidoras',
   '/distribuidoras/bandeira/atual', '/distribuidoras/bandeira/historico',
-  '/tarifas/filtro', '/tarifas/historico', '/tarifas/evolucao', '/tarifas/comparacao', '/tarifas/simulacao/branca', '/tarifas/consumo/equipamento', '/tarifas/consumo/projecao'
+  '/tarifas/filtro', '/tarifas/historico', '/tarifas/evolucao', '/tarifas/comparacao', '/tarifas/simulacao/branca', '/tarifas/consumo/equipamento', '/tarifas/consumo/projecao', '/tarifas/consumo/residencial'
 ]);
 const fixedPost = new Set(['/distribuidoras/projecao','/tarifas/lote']);
 const dynamicGet = [

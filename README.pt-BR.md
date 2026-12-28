@@ -26,7 +26,7 @@ API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar
 
 [**Abrir Swagger UI — testar endpoints**](https://tarifas-energia-api.onrender.com/docs) · [Especificação OpenAPI 3.0.3 (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-A documentação reúne 23 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
+A documentação reúne 24 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
 
 A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de cálculo/projeção e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
 
@@ -49,6 +49,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 |---|---|
 | [Calcular consumo de equipamento](#calculadora-de-consumo-por-equipamento) | Potência, horas, dias e TE/TUSD B1 |
 | [Projetar consumo mensal](#projeção-de-consumo-mensal) | Consumo observado, dias restantes e custo estimado |
+| [Estimar tarifa residencial detalhada](#estimativa-tarifária-residencial-detalhada) | TE, TUSD e bandeira por competência |
 | [Identificar distribuidoras](#identificação-de-distribuidoras) | CNPJ, nome oficial e slug legado |
 | [Localizar por município](#consulta-de-distribuidoras-por-município) | Código IBGE e cobertura observada |
 | [Consultar tarifas vigentes](#busca-avançada-de-tarifas) | TE/TUSD, classe, UF e unidade |
@@ -75,6 +76,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 - Calculadora de consumo e custo tarifário de equipamentos a partir de potência e uso informados.
 - Projeção de consumo do ciclo de faturamento com média diária observada e custo TE/TUSD de referência.
+- Estimativa residencial histórica discriminada: TE, TUSD e bandeira oficial, com confirmação de aplicabilidade.
 - Integração MCP somente leitura para agentes de IA e clientes compatíveis.
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
@@ -116,6 +118,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | POST | `/tarifas/lote` | Lote de leitura com 1–20 consultas tarifárias exatas para dispositivos e aplicações |
 | GET | `/tarifas/consumo/equipamento` | Estima kWh e custo TE/TUSD B1 de um equipamento |
 | GET | `/tarifas/consumo/projecao` | Projeta kWh e custo TE/TUSD B1 do ciclo |
+| GET | `/tarifas/consumo/residencial` | Estima TE, TUSD, bandeira e total em data de referência |
 | GET | `/tarifas/simulacao/branca` | Simula TE/TUSD branca versus convencional com kWh explícito por posto |
 | GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
@@ -682,6 +685,38 @@ Resultado com a captura oficial de 28/12/2026: 10 kWh/dia, 21 dias restantes, 31
 - **400:** parâmetro ausente, repetido, inválido, desconhecido ou fora dos limites.
 - **503:** cache histórico indisponível, vencido ou com data futura; `Retry-After: 60`. Sem forçar atualização.
 - **Limites:** pressupõe consumo diário constante e uma única tarifa de referência para todo o ciclo, não prevê variação de consumo ou tarifas futuras. Não inclui bandeiras, impostos, consumo mínimo, descontos ou demais cobranças; não equivale à fatura. Se a observação cobre todo o ciclo, a projeção coincide com o consumo observado. Fonte: [tarifas de aplicação ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
+
+## Estimativa tarifária residencial detalhada
+
+`GET /tarifas/consumo/residencial` calcula os componentes regulados separadamente, em reais, para uma unidade residencial B1 convencional e uma data de referência. É uma estimativa de consumo informado, não uma fatura nem uma previsão. A consulta exige confirmação de que a bandeira se aplica à unidade (por exemplo, unidade elegível no Sistema Interligado Nacional); não infere aplicabilidade a partir do CNPJ.
+
+| Parâmetro obrigatório | Significado |
+|---|---|
+| `cnpj` | CNPJ exato da distribuidora, 14 dígitos ou máscara padrão |
+| `data` | Data válida AAAA-MM-DD, não futura (Brasília); determina tarifa e competência da bandeira |
+| `consumo_kwh` | Consumo informado em kWh, 0–1000000, até três casas decimais, ponto decimal |
+| `bandeira_aplicavel` | Texto literal `true`, somente se a unidade estiver sujeita à bandeira; caso contrário, não utilize esta simulação |
+
+Um valor por parâmetro, sem notação exponencial. Classe e subclasse Residencial, subgrupo B1, modalidade Convencional, posto Não se aplica e unidade R$/kWh são fixos. Exemplo histórico verificável: 300 kWh na Neoenergia Brasília em 01/08/2025.
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true'
+```
+
+| Componente | R$/kWh | Valor (R$) |
+|---|---:|---:|
+| TE | 0,39062 | 117,19 |
+| TUSD | 0,35274 | 105,82 |
+| Bandeira vermelha patamar 2 | 0,07877 | 23,63 |
+| Total | 0,82213 | 246,64 |
+
+Fonte do exemplo: [REH 3.406/2024, tabela 2](https://www2.aneel.gov.br/cedoc/reh20243406ti.pdf), tarifa B1 convencional e [acionamento oficial ANEEL](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42), competência 2025-08 (R$ 78,77/MWh = R$ 0,07877/kWh). A resposta contém `estimativa_completa`, `dados` com tarifa original, bandeira, componentes `valor_te`, `valor_tusd`, `valor_bandeira`, `tarifa_total_kwh`, `valor_estimado`, `ajuste_arredondamento`, situações de cada fonte, moeda, `metodologia`, `fonte` e `fonte_bandeira` (competência, URL, origem). Veja [JSON completo e esquema no Swagger](https://tarifas-energia-api.onrender.com/docs).
+
+- **Método:** consumo × cada tarifa e consumo × soma das tarifas, em aritmética inteira de precisão fixa; valores monetários arredondados separadamente aos centavos (meios afastados de zero). `ajuste_arredondamento` = total menos soma dos componentes arredondados, podendo ser ±R$ 0,01. Não é taxa ou cobrança.
+- **200:** conserva valores conhecidos se houver tarifa ou bandeira ausente, inválida ou ambígua; total, tarifa total e ajuste ficam nulos quando incompletos, mesmo com consumo zero. Verde confirmado é zero; mês ausente não é verde. O acionamento oficial tem precedência sobre anúncio oficial específico, somente quando vigente; nenhum mês futuro é inferido.
+- **400:** entrada ausente, repetida, inválida, desconhecida, fora dos limites ou aplicabilidade não confirmada.
+- **503:** cache tarifário histórico indisponível, vencido ou futuro; `Retry-After: 60`. Não força atualização de cache.
+- **Limites:** uma única data e competência para todo o consumo; sem rateio entre mudanças de tarifa ou meses. Sem tributos, CIP, custo mínimo de disponibilidade, subsídios, descontos, compensação de geração distribuída ou demais cobranças. Não avalia elegibilidade. Limite técnico de magnitude por componente tarifário R$ 1.000.000/kWh para impedir perda de precisão em dados corrompidos, não limite regulatório. O cache de bandeiras é a série oficial mantida pela API; a origem e competência são retornadas, sem inventar data de coleta específica. A consulta anterior `POST /distribuidoras/projecao` mantém seu contrato.
 
 ## Simulação de tarifa branca
 
