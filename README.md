@@ -19,6 +19,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 - Electricity distributor search by name
 - Distributor filtering by Brazilian state
+- Advanced current tariff search by class, subclass, subgroup, modality, distributor, state, time-of-use period and unit
 - Cached electricity tariff information
 - Current tariff flag information
 - Distributor lookup using unique identifiers
@@ -41,6 +42,7 @@ The project was developed to simplify electricity tariff data integration and su
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
 | GET | `/distribuidoras/status` | Check API status |
 | GET | `/distribuidoras/bandeira/atual` | Retrieve current tariff flag |
 | GET | `/distribuidoras/cache` | Retrieve cached distributors |
@@ -50,6 +52,69 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/distribuidoras/estado/:uf` | Filter distributors by state |
 | GET | `/distribuidoras/:slug` | Retrieve a specific distributor |
 | POST | `/distribuidoras/projecao` | Estimate energy consumption costs |
+
+## Advanced tariff search
+
+`GET /tarifas/filtro` — public read-only endpoint, independent of the legacy residential cache. All parameters are optional and combined with AND.
+
+| Parameter | Meaning / default |
+|---|---|
+| `uf` | Two-letter Brazilian state code, using observed service coverage |
+| `distribuidora` | Partial distributor name |
+| `classe` | Exact ANEEL class label, e.g. `Residencial` |
+| `subclasse` | Exact ANEEL subclass label, e.g. `Residencial` or `Baixa Renda` |
+| `subgrupo` | Exact subgroup, e.g. `B1`, `B2`, `A4` |
+| `modalidade` | Exact modality, e.g. `Convencional`, `Branca`, `Azul`, `Verde` |
+| `posto` | Exact time-of-use label, e.g. `Ponta`, `Fora ponta`, `Intermediário` |
+| `unidade` | `R$/kWh` or `R$/kW` (URL-encode special characters) |
+| `pagina` | Integer 1–10000; default 1 |
+| `limite` | Integer 1–100; default 50 |
+
+Text comparisons are case- and accent-insensitive. Labels follow the official dataset; unknown valid text values return no matches. Omitted fields do not restrict results. Rows are ordered deterministically by distributor, CNPJ and remaining returned fields. Identical rows are deduplicated; distinct tariff periods, subclasses, resolutions and time-of-use periods remain separate. Pagination is consistent within a cache revision; check `fonte.data_coleta` if the cache changes between pages.
+
+Example:
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&subclasse=Residencial&modalidade=Branca&posto=Ponta&limite=1'
+```
+
+Example response from the ANEEL capture of 28 December 2026 (values and metadata change with official updates):
+
+```json
+{
+  "sucesso": true,
+  "dados": [{
+    "distribuidora": "Neoenergia Brasília",
+    "cnpj": "07522669000192",
+    "estados": ["DF"],
+    "referencia_estados": "2026-10",
+    "classe": "Residencial",
+    "subclasse": "Residencial",
+    "subgrupo": "B1",
+    "modalidade": "Branca",
+    "posto": "Ponta",
+    "unidade": "R$/kWh",
+    "te": 0.57483,
+    "tusd": 0.8669,
+    "inicio_vigencia": "2026-10-22",
+    "fim_vigencia": "2027-10-21",
+    "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.614, DE 22 DE OUTUBRO DE 2026"
+  }],
+  "paginacao": {"pagina": 1, "limite": 1, "total": 1, "total_paginas": 1},
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "vigencia_em": "2026-12-28"
+  }
+}
+```
+
+- **Coverage:** [ANEEL official application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), ordinary consumption records (`DscDetalhe` and `SigAgenteAcessante` equal to `Não se aplica`); excludes generation, SCEE, APE, other special-detail categories, economic-base rates and unsupported units. Includes conventional, time-of-use and social tariff labels where published, but does not calculate discounts or eligibility.
+- **Units:** official R$/MWh values are divided by 1,000; demand rates in R$/kW are unchanged. TE and TUSD are separate, signed official values (some social tariff components can be negative). Do not add demand and energy rates or treat these as final prices with taxes, fees or flags. A missing official resolution is returned as null; no resolution is inferred. Unknown state coverage is an empty array.
+- **Validity:** inclusive start/end date in the Brasília time zone. The endpoint does not serve historical rates. A streamed CSV cache is refreshed at startup and every 24 hours, with a 15-minute retry after failure; a previously validated cache can be served for up to 7 calendar days with current-date checks. Tariffs beginning in the following 7 days are retained internally to handle date transitions. The response exposes retrieval and dataset generation dates; `X-Tariff-Source: aneel-csv` and `X-Tariff-Data-Date` headers identify the source and retrieval date.
+- **Errors:** HTTP 400 for invalid, unknown or repeated parameters; HTTP 200 with an empty `dados` array for no matching results or an out-of-range page; HTTP 503 with `Retry-After` if the separate cache is unavailable or expired. Failed imports do not replace a valid cache. No public request triggers an upstream download.
+- **Compatibility:** existing `/distribuidoras/*` endpoints retain their residential B1 conventional behavior, fields and projection methodology.
 
 ## Example Request
 
@@ -112,7 +177,7 @@ GET /carregar-cache
 
 ## Tariff methodology and official sources
 
-- Residential B1 conventional application tariffs only (ordinary residential subclass, excludes social tariffs and distributed-generation compensation).
+- Legacy distributor endpoints: residential B1 conventional application tariffs only (ordinary residential subclass, excludes social tariffs and distributed-generation compensation).
 - Both TE and TUSD are converted from R$/MWh to R$/kWh. Active validity dates are checked using the Brasília time zone.
 - `POST /distribuidoras/projecao` estimates the supplied consumption multiplied by TE + TUSD + monthly flag. It is **not a final bill**: taxes, public lighting, and connection-specific minimum availability charges are excluded.
 - `GET /distribuidoras/bandeira/historico` exposes monthly flags (initial snapshot Jan 2015–Dec 2026; refreshed from the official data source).
@@ -121,7 +186,7 @@ GET /carregar-cache
 
 ## Tests
 
-Run `npm ci` and `npm test` for scheduling, tariff validity, TE/TUSD, historical flags and local HTTP integration tests (no upstream access required).
+Run `npm ci` and `npm test` for scheduling, tariff validity, TE/TUSD, historical flags and local HTTP integration tests, including the advanced tariff filters, unit separation, pagination, CSV validation and cache availability (no upstream access required).
 
 ## Deployment
 
