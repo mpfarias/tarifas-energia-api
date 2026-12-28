@@ -1,5 +1,6 @@
 import express from 'express';
 import municipiosRoutes from './routes/municipios.routes.js';
+import identificadoresRoutes from './routes/identificadores.routes.js';
 import tarifasRoutes from './routes/tarifas.routes.js';
 import { refreshAdvancedTariffs, initializeAdvancedCache } from './services/advancedTariffService.js';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
@@ -15,6 +16,7 @@ app.use(express.json());
 app.use('/distribuidoras', distribuidorasRoutes);
 app.use('/tarifas', tarifasRoutes);
 app.use('/municipios', municipiosRoutes);
+app.use('/identificadores', identificadoresRoutes);
 
 app.get('/carregar-cache', async (req, res) => {
   try {
