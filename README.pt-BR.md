@@ -20,6 +20,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
+- Evolução histórica de tarifas por período com indicação de lacunas e sobreposições.
 - Consulta histórica de TE/TUSD por CNPJ da distribuidora e data de vigência.
 - Busca avançada de tarifas vigentes por classe, subclasse, subgrupo, modalidade, distribuidora, UF, posto tarifário e unidade.
 - Consulta de distribuidoras observadas pelo código IBGE do município.
@@ -47,6 +48,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 |---|---|---|
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
+| GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Consulta histórico de TE/TUSD homologadas por data |
 | GET | `/tarifas/filtro` | Pesquisa tarifas oficiais de aplicação vigentes com paginação |
 | GET | `/distribuidoras/status` | Consulta status da API |
@@ -321,6 +323,109 @@ Exemplo da base oficial coletada em 28 de dezembro de 2026:
 - **Registros ausentes e sobrepostos:** HTTP 200 com lista vazia e `situacao` igual a `cnpj_sem_registros`, `sem_vigencia_na_data` ou `sem_correspondencia_aos_filtros` quando não há dados elegíveis; isso não significa tarifa zero. Uma página além dos resultados é vazia e mantém o total original. Duplicidades exatas são removidas; registros/resoluções distintos com vigências sobrepostas são preservados, sem seleção ou soma arbitrária. Filtre e examine a resolução e a vigência antes de usar qualquer resultado.
 - **Atualização:** o índice histórico é construído a partir do mesmo fluxo diário limitado do CSV oficial utilizado pelo cache tarifário avançado. Não baixa dados por requisição. Importações incompletas, inválidas ou com regressão substancial são rejeitadas; um índice previamente validado em memória é mantido por até sete dias. Na inicialização, uma captura oficial compactada e validada (`data/tarifas-historicas-snapshot.txt`) é aceita somente se coletada nos últimos sete dias; a importação diária em tempo real a substitui atomicamente. Se não houver captura recente nem importação completa em tempo real, o endpoint histórico retorna HTTP 503 com `Retry-After: 60`. Os endpoints de tarifas vigentes mantêm sua contingência separada. O agendador existente repete importações malsucedidas. Atualize a captura histórica versionada como parte da manutenção usando `node scripts/updateHistoricalTariffSnapshot.js` e revise a data oficial de geração, cobertura, quantidade de registros e validação de ida e volta antes do commit.
 - **Cabeçalhos:** `X-Tariff-Source` é `aneel-csv` (importação em tempo real) ou `aneel-snapshot` (captura de inicialização validada); `X-Tariff-Data-Date` informa a data real de coleta. Nenhuma alteração nos endpoints ou tarifas existentes.
+
+## Evolução histórica de tarifas por período
+
+`GET /tarifas/evolucao` retorna uma série cronológica dos intervalos oficiais de vigência de TE/TUSD que intersectam o período solicitado (limites inclusivos). Reutiliza o índice histórico e exige um único CNPJ e as seis dimensões tarifárias, evitando misturar categorias ou unidades incomparáveis.
+
+| Parâmetro | Obrigatório | Descrição |
+|---|---|---|
+| `cnpj` | Sim | CNPJ exato de 14 dígitos ou com máscara padrão |
+| `data_inicio`, `data_fim` | Sim | Datas ISO AAAA-MM-DD inclusivas; início ≤ fim; nenhuma futura (horário de Brasília) |
+| `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto` | Sim | Rótulos oficiais exatos, sem distinção de maiúsculas/minúsculas ou acentos (incluindo `Não se aplica` quando aplicável) |
+| `unidade` | Sim | `R$/kWh` ou `R$/kW` |
+| `pagina`, `limite` | Não | Inteiros, padrões 1 e 50; máximos 10000 e 100 |
+
+Exemplo: Neoenergia Brasília, residencial B1 convencional, de 1º de junho de 2024 a 31 de maio de 2025.
+
+```bash
+curl -G 'https://tarifas-energia-api.onrender.com/tarifas/evolucao' \
+  --data-urlencode 'cnpj=07522669000192' \
+  --data-urlencode 'data_inicio=2024-06-01' \
+  --data-urlencode 'data_fim=2025-05-31' \
+  --data-urlencode 'classe=Residencial' \
+  --data-urlencode 'subclasse=Residencial' \
+  --data-urlencode 'subgrupo=B1' \
+  --data-urlencode 'modalidade=Convencional' \
+  --data-urlencode 'posto=Não se aplica' \
+  --data-urlencode 'unidade=R$/kWh'
+```
+
+Exemplo de resposta da captura oficial de 28 de dezembro de 2026:
+
+```json
+{
+  "sucesso": true,
+  "dados": [
+    {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.41294,
+      "tusd": 0.35326,
+      "inicio_vigencia": "2023-10-22",
+      "fim_vigencia": "2024-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.276, DE 17 DE OUTUBRO DE 2023",
+      "inicio_intervalo": "2024-06-01",
+      "fim_intervalo": "2024-10-21"
+    },
+    {
+      "distribuidora": "Neoenergia Brasília",
+      "cnpj": "07522669000192",
+      "classe": "Residencial",
+      "subclasse": "Residencial",
+      "subgrupo": "B1",
+      "modalidade": "Convencional",
+      "posto": "Não se aplica",
+      "unidade": "R$/kWh",
+      "te": 0.39062,
+      "tusd": 0.35274,
+      "inicio_vigencia": "2024-10-22",
+      "fim_vigencia": "2025-10-21",
+      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024",
+      "inicio_intervalo": "2024-10-22",
+      "fim_intervalo": "2025-05-31"
+    }
+  ],
+  "situacao": "encontrado",
+  "intervalo": {
+    "data_inicio": "2024-06-01",
+    "data_fim": "2025-05-31"
+  },
+  "cobertura": {
+    "dias_solicitados": 365,
+    "dias_sem_registro": 0,
+    "dias_com_um_registro": 365,
+    "dias_com_multiplos_registros": 0,
+    "lacunas": [],
+    "sobreposicoes": []
+  },
+  "paginacao": {
+    "pagina": 1,
+    "limite": 50,
+    "total": 2,
+    "total_paginas": 1
+  },
+  "fonte": {
+    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+    "data_coleta": "2026-12-28",
+    "data_geracao": "2026-12-28",
+    "primeira_vigencia_observada": "2010-02-03",
+    "ultima_vigencia_observada": "2027-12-11",
+    "registros_historicos": 90416
+  }
+}
+```
+
+- **Intervalos:** preservam `inicio_vigencia`, `fim_vigencia` e resolução originais; `inicio_intervalo` e `fim_intervalo` são recortados ao período solicitado. Ordenação por início/fim recortados e depois pelo registro canônico; a paginação é por registro, não por dia.
+- **Cobertura:** calculada sobre todo o período filtrado antes da paginação. `dias_sem_registro`, `dias_com_um_registro` e `dias_com_multiplos_registros` dividem o total de dias solicitados; `lacunas` e `sobreposicoes` listam intervalos contíguos com limites inclusivos. Registros oficiais distintos, inclusive com valores iguais, são preservados, sem escolher uma resolução arbitrariamente. Ausência de registro não equivale a tarifa zero e sobreposições não devem ser somadas. Não há interpolação, média, inferência de tarifas ou cálculo percentual de reajuste.
+- **HTTP 200:** `encontrado` ou resultado vazio com `cnpj_sem_registros`, `sem_correspondencia_aos_filtros` ou `sem_vigencia_no_intervalo`. Páginas além dos resultados ficam vazias, mas mantêm a cobertura e os totais. **HTTP 400:** entrada ausente, malformada, repetida ou não suportada, datas/unidades/paginação inválidas. **HTTP 503:** índice histórico indisponível/vencido, `Retry-After: 60`.
+- **Fonte e unidades:** mesma [base de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), cobertura, unidades de TE/TUSD com sinal, validade de sete dias, importação diária e captura de inicialização validada do endpoint histórico. A resposta inclui datas das fontes, limites observados da base e `X-Tariff-Source`/`X-Tariff-Data-Date`. Sem download por requisição, cálculo de conta final, tributos, bandeiras ou inferência geográfica. Os endpoints existentes permanecem inalterados.
 
 ## Exemplo de requisição
 
