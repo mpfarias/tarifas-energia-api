@@ -1,0 +1,13 @@
+import axios from 'axios';
+import {writeFile,rename} from 'node:fs/promises';
+import {SOURCE,parseAdvancedCSV,encodeAdvancedSnapshot,decodeAdvancedSnapshot} from '../services/advancedTariffService.js';
+const {data}=await axios.get(SOURCE,{responseType:'stream',timeout:30000,maxRedirects:0,signal:AbortSignal.timeout(180000)});
+const capture=await parseAdvancedCSV(data);
+const packed=encodeAdvancedSnapshot(capture);
+const decoded=decodeAdvancedSnapshot(packed,capture.date);
+if(!decoded || JSON.stringify(decoded.rows)!==JSON.stringify(capture.rows)) throw new Error('Snapshot round-trip validation failed');
+const path=new URL('../data/tarifas-avancadas-snapshot.json',import.meta.url);
+const temp=new URL(path.href+'.tmp');
+const {records,...meta}=packed;
+await writeFile(temp,JSON.stringify(meta).slice(0,-1)+',\n"records":[\n'+records.map(r=>JSON.stringify(r)).join(',\n')+'\n]}\n');await rename(temp,path);
+console.log('Advanced tariff snapshot:',capture.date,capture.rows.length);
