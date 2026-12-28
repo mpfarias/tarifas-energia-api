@@ -26,7 +26,7 @@ API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar
 
 [**Abrir Swagger UI — testar endpoints**](https://tarifas-energia-api.onrender.com/docs) · [Especificação OpenAPI 3.0.3 (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-A documentação reúne 21 operações REST existentes. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
+A documentação reúne 22 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
 
 A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de cálculo/projeção e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
 
@@ -47,6 +47,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 
 | O que você quer fazer? | Guia e exemplos |
 |---|---|
+| [Calcular consumo de equipamento](#calculadora-de-consumo-por-equipamento) | Potência, horas, dias e TE/TUSD B1 |
 | [Identificar distribuidoras](#identificação-de-distribuidoras) | CNPJ, nome oficial e slug legado |
 | [Localizar por município](#consulta-de-distribuidoras-por-município) | Código IBGE e cobertura observada |
 | [Consultar tarifas vigentes](#busca-avançada-de-tarifas) | TE/TUSD, classe, UF e unidade |
@@ -71,6 +72,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 
 ## Funcionalidades
 
+- Calculadora de consumo e custo tarifário de equipamentos a partir de potência e uso informados.
 - Integração MCP somente leitura para agentes de IA e clientes compatíveis.
 - Busca de distribuidoras de energia elétrica pelo nome.
 - Filtro de distribuidoras por unidade federativa.
@@ -110,6 +112,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
 | POST | `/tarifas/lote` | Lote de leitura com 1–20 consultas tarifárias exatas para dispositivos e aplicações |
+| GET | `/tarifas/consumo/equipamento` | Estima kWh e custo TE/TUSD B1 de um equipamento |
 | GET | `/tarifas/simulacao/branca` | Simula TE/TUSD branca versus convencional com kWh explícito por posto |
 | GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
@@ -625,6 +628,31 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
 - **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`. Utiliza o mesmo [conjunto oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), atualização diária, captura de inicialização, metadados de fonte e cabeçalhos de proveniência do endpoint histórico. Não realiza download por requisição.
 - **Limitações:** comparação informativa apenas dos componentes homologados, não um ranking, conta final, impostos, bandeiras, subsídios, consumo real ou recomendação de troca de distribuidora. Não presume elegibilidade ou cobertura territorial. Categorias e unidades diferentes não podem ser misturadas em uma solicitação. Os endpoints existentes permanecem inalterados.
 
+## Calculadora de consumo por equipamento
+
+`GET /tarifas/consumo/equipamento` estima o consumo de um equipamento a partir da potência ativa média e do uso informados, e calcula somente o custo regulado TE + TUSD em uma data de referência. Utiliza CNPJ exato e tarifa B1 residencial convencional (classe/subclasse Residencial, posto Não se aplica, R$/kWh), do cache histórico de tarifas oficiais.
+
+| Parâmetro obrigatório | Significado |
+|---|---|
+| `cnpj` | CNPJ da distribuidora, 14 dígitos ou máscara padrão |
+| `data` | Data de vigência não futura, AAAA-MM-DD (Brasília) |
+| `potencia_w` | Potência ativa média em watts, 0–100000, até 3 casas decimais |
+| `horas_por_dia` | Horas de uso por dia, 0–24, até 3 casas decimais |
+| `dias` | Dias de uso, inteiro de 1 a 31 |
+
+Use ponto decimal, sem notação exponencial, e um único valor por parâmetro. A API não presume a potência do equipamento; informe a média medida ou uma aproximação explícita. Cálculo: kWh = watts × horas/dia × dias / 1000; valor estimado em reais = kWh × (TE + TUSD), arredondado aos centavos apenas ao final (meios afastados de zero).
+
+```bash
+curl 'https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30'
+```
+
+Na captura oficial de 28/12/2026, a referência histórica tem TE de 0,39062 e TUSD de 0,35274 R$/kWh (REH 3.406/2024). O exemplo resulta em 288 kWh e R$ 214,09. A resposta inclui `estimativa_completa`, `dados` (entradas, consumo, situação/quantidade de correspondências, tarifa original, soma tarifária, valor estimado e moeda), `metodologia` e `fonte` (origem, coleta e vigência). Veja o [esquema e exemplo completo de resposta](https://tarifas-energia-api.onrender.com/docs).
+
+- **200:** entrada válida; uma única tarifa correspondente produz a estimativa. Tarifa ausente ou ambígua preserva o consumo calculado, mas retorna null para tarifa, soma e custo, inclusive com consumo zero.
+- **400:** parâmetros ausentes, repetidos, malformados, não suportados ou fora dos limites.
+- **503:** cache ausente, vencido ou com data futura; tente novamente após 60 segundos. Nenhuma solicitação atualiza o cache.
+- **Limitações:** aplica uma tarifa de referência a todo o uso informado; dias não representam um ciclo de faturamento datado. Sem bandeiras, impostos, custo de disponibilidade, demanda, descontos ou outros encargos; não é a fatura final. Potência e uso reais podem variar. Fonte: [tarifas de aplicação ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica).
+
 ## Simulação de tarifa branca
 
 `GET /tarifas/simulacao/branca` compara, sem alterar estado, a tarifa branca horária e a tarifa convencional padrão para o mesmo consumo informado, distribuidora, categoria e data de vigência.
@@ -1110,6 +1138,8 @@ O serviço inicializa a partir de uma captura verificada de tarifas de aplicaç�
 O anúncio da ANEEL de [23 de dezembro de 2026](https://www.gov.br/aneel/pt-br/assuntos/noticias/2026/ano-novo-comeca-com-bandeira-tarifaria-verde-em-janeiro) confirma bandeira verde para janeiro de 2027 (R$ 0/kWh). A contingência separada para a competência exata cobre esse mês caso esteja ausente da base de dados da ANEEL. A base oficial tem precedência, e o anúncio passa a integrar o endpoint histórico somente a partir da competência de vigência. Dezembro permanece como bandeira atual até janeiro começar no horário de Brasília; competências desconhecidas não são inferidas.
 
 ## Testes
+
+Após implantar um commit validado, execute `node scripts/smokePublicApi.js` no repositório para verificar exemplos e esquemas REST públicos, recursos do Swagger, validação e as seis ferramentas MCP de leitura. O script não atualiza o cache de produção. Pressupõe que os exemplos históricos de referência não tenham sido revisados.
 
 Execute `npm ci` e `npm test` para testar agendamento, vigência tarifária, TE/TUSD, histórico de bandeiras e integração HTTP local, incluindo filtros tarifários avançados, separação de unidades, paginação, validação do CSV e disponibilidade do cache (não é necessário acesso às fontes externas).
 
