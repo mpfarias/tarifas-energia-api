@@ -32,6 +32,7 @@ for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Objec
  if(op.operationId==='estimateEquipmentConsumption'){assert.equal(val.dados.consumo_kwh,288);assert.equal(val.dados.valor_estimado,214.09);}
  if(op.operationId==='projectMonthlyConsumption'){assert.equal(val.dados.dias_observados,10);assert.equal(val.dados.dias_restantes,21);assert.equal(val.dados.consumo_projetado_kwh,310);assert.equal(val.dados.valor_estimado,230.44);}
  if(op.operationId==='estimateDetailedResidential'){assert.equal(val.dados.valor_te,117.19);assert.equal(val.dados.valor_tusd,105.82);assert.equal(val.dados.valor_bandeira,23.63);assert.equal(val.dados.valor_estimado,246.64);assert.equal(val.dados.bandeira.patamar,2);assert.equal(val.fonte_bandeira.origem,'acionamento_aneel');}
+ if(['simulateEnergySavings','simulateEnergyPayback'].includes(op.operationId)){assert.equal(val.dados.economia_mensal,88.79);assert.equal(val.dados.economia_anual,1065.48);if(op.operationId==='simulateEnergyPayback')assert.equal(val.dados.retorno.meses,6.76);}
  if(op.operationId==='batchTariffLookup')assert.equal(val.lote_completo,true);
  ok(op.operationId);
 }
@@ -69,6 +70,7 @@ try{
   ['get_tariff_evolution',{cnpj,data_inicio:'2024-10-22',data_fim:'2025-10-21',...dims},v=>assert.equal(v.dados[0].te,0.39062)],
   ['compare_distributors',{cnpjs:[cnpj,other],data,...dims},v=>assert.deepEqual(v.dados.map(x=>x.te_tusd),[0.74336,0.66061])],
   ['simulate_white_tariff',{cnpj,data,classe:dims.classe,subclasse:dims.subclasse,subgrupo:'B1',ponta_kwh:'30',intermediario_kwh:'30',fora_ponta_kwh:'240'},v=>assert.equal(v.valores_estimados.branca,216.95)],
+  ['simulate_energy_savings',{cnpj,data,dias:30,bandeira_aplicavel:false,atual:{potencia_w:'1500',horas_por_dia:'6'},proposto:{potencia_w:'900',horas_por_dia:'6'},investimento_reais:'600'},v=>{assert.equal(v.dados.economia_mensal,80.28);assert.equal(v.dados.retorno.meses,7.47);}],
   ['batch_tariff_lookup',{consultas:[{id:'a',cnpj,data,...dims}]},v=>assert.equal(v.lote_completo,true)]
  ];
  assert.deepEqual(tools.map(t=>t.name).sort(),cases.map(c=>c[0]).sort());ok('MCP list tools regression');

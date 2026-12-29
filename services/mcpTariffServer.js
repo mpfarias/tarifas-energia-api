@@ -9,6 +9,9 @@ import {parseWhiteTariffQuery,simulateWhiteTariff} from './whiteTariffModel.js';
 import {parseTariffBatch,queryTariffBatch} from './tariffBatchModel.js';
 import {saoPauloDate} from './tariffModel.js';
 
+import flags,{announcedFlags} from '../data/bandeiras.js';
+import {parseEnergySavings,simulateEnergySavings} from './energySavingsModel.js';
+
 const text=z.string().min(1).max(120);
 const cnpj=z.string().regex(/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/).describe('Exact distributor CNPJ; preserve leading zeros.');
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Non-future validity date, YYYY-MM-DD, Brasília.');
@@ -28,7 +31,7 @@ const jsonResult=(snapshot,result)=>{
   return {structuredContent:data,content:[{type:'text',text:serialized}]};
 };
 
-export function createTariffMcpServer({getAdvanced=getAdvancedSnapshot,getHistory=getHistoricalSnapshot}={}){
+export function createTariffMcpServer({getAdvanced=getAdvancedSnapshot,getHistory=getHistoricalSnapshot,getFlags=()=>({history:flags,announcements:announcedFlags})}={}){
   const server=new McpServer({name:'tarifas-energia-api',version:metadata.version},{capabilities:{tools:{}}});
   function register(name,description,schema,parse,run,getSnapshot){
     server.registerTool(name,{description,inputSchema:z.strictObject(schema),annotations:readOnly},args=>{
@@ -58,5 +61,9 @@ export function createTariffMcpServer({getAdvanced=getAdvancedSnapshot,getHistor
   register('batch_tariff_lookup','Read 1–20 exact tariff lookups in a single snapshot. Use non-sensitive correlation IDs; no telemetry, device control or state changes.',
     {consultas:z.array(z.strictObject({id:z.string().regex(/^[A-Za-z0-9._:-]{1,64}$/),cnpj,data:date,...dimensions})).min(1).max(20)},
     (args,t)=>parseTariffBatch(args,t),(s,o,t)=>queryTariffBatch(s,o,SOURCE,t),getHistory);
+  const scenario=z.strictObject({potencia_w:z.string().regex(/^\d{1,6}(?:\.\d{1,3})?$/),horas_por_dia:z.string().regex(/^\d{1,6}(?:\.\d{1,3})?$/)});
+  register('simulate_energy_savings','Compare two equipment usage scenarios with one B1 tariff, optional simple payback, and explicit flag inclusion. Annual estimate repeats the period 12 times; not a bill or forecast.',
+    {cnpj,data:date,dias:z.number().int().min(1).max(31),bandeira_aplicavel:z.boolean(),atual:scenario,proposto:scenario,investimento_reais:z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/).optional()},
+    (args,t)=>parseEnergySavings(args,t),(s,o,t)=>{const {history,announcements}=getFlags();return simulateEnergySavings(s,o,SOURCE,history,announcements,t);},getHistory);
   return server;
 }
