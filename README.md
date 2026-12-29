@@ -52,7 +52,7 @@ All 28 documented REST operations and nine MCP tools remain covered by regressio
 
 The reference covers 28 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
 
-The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimates, savings/payback simulations, equipment profiles, metered readings and batch lookup calculations. The `/carregar-cache` maintenance route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
+The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimates, savings/payback simulations, equipment profiles, metered readings and batch lookup calculations. The retired `/carregar-cache` route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
 
 ## Quick start
 
@@ -1311,13 +1311,9 @@ npm run dev
 
 ### Initialize the data cache
 
-The application loads the cache at startup and refreshes it every hour. Concurrent refresh requests share one download; an upstream failure retains the previous successful cache until the next retry. The existing manual initialization endpoint remains available for local development:
+The application initializes its cache and refreshes official data in the background: residential tariffs and flags hourly, advanced/historical tariffs daily, with retry after failures. Concurrent refreshes of the same dataset share a single download. The existing freshness and validity limits still apply.
 
-```text
-GET /carregar-cache
-```
-
-> Local maintenance route: API consumers do not need it. Do not call it to check availability; use `/distribuidoras/status`.
+**Breaking change limited to the former maintenance route:** `/carregar-cache` is permanently retired. It responds with HTTP 410 and JSON (HEAD has no body) for every supported HTTP method, without triggering a download or changing the cache. No public replacement exists. The 28 documented REST operations and nine MCP tools are unaffected. Integrators should remove manual refresh calls and use `/distribuidoras/status` for liveness; tariff queries return 503 when required data is unavailable. `app.js` composes HTTP routes without starting refresh jobs; `index.js` owns startup and background scheduling.
 
 ## Tariff methodology and official sources
 

@@ -12,6 +12,9 @@ let count=0;const ok=label=>{console.log('PASS',label);count++};
 const local=JSON.parse(await readFile(new URL('../docs/openapi.json',import.meta.url),'utf8'));
 const specResponse=await get('/openapi.json');assert.equal(specResponse.status,200);
 const spec=await specResponse.json();assert.equal(spec.info.version,metadata.version);assert.deepEqual(spec,local);ok('deployed OpenAPI spec matches committed content');
+// Only probe the retired route after matching the deployment's updated OpenAPI.
+assert.match(spec.info.description,/carregar-cache foi descontinuada/);
+const retired=await get('/carregar-cache');assert.equal(retired.status,410);assert.equal(retired.headers.get('cache-control'),'no-store');assert.equal((await retired.json()).sucesso,false);ok('legacy maintenance route retired');
 const api=await SwaggerParser.validate(structuredClone(spec));
 const ajv=new Ajv({strict:false});addFormats(ajv);
 const convert=s=>JSON.parse(JSON.stringify(s),(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){if(v.exclusiveMinimum===true){v.exclusiveMinimum=v.minimum;delete v.minimum;}else if(v.exclusiveMinimum===false)delete v.exclusiveMinimum;}return v;});

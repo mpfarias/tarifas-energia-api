@@ -51,7 +51,7 @@ As 28 operações REST documentadas e as nove ferramentas MCP continuam cobertas
 
 A documentação reúne 28 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
 
-A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de estimativas, simulações, perfil, medições e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
+A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de estimativas, simulações, perfil, medições e consulta em lote, que não gravam estado. A rota descontinuada `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
 
 ## Experimente agora
 
@@ -1310,13 +1310,9 @@ npm run dev
 
 ### Inicializar o cache de dados
 
-A aplicação carrega o cache na inicialização e o atualiza a cada hora. Requisições simultâneas de atualização compartilham um download; em caso de falha da fonte, o cache anterior carregado com sucesso é mantido até a próxima tentativa, dentro dos limites de vigência e atualização definidos. O endpoint existente de inicialização manual permanece disponível para desenvolvimento local:
+A aplicação inicializa o cache e atualiza os dados oficiais em segundo plano: tarifas residenciais e bandeiras a cada hora, tarifas avançadas/históricas diariamente, com novas tentativas após falhas. Atualizações simultâneas do mesmo conjunto compartilham um download. Os limites existentes de atualização e vigência permanecem aplicáveis.
 
-```text
-GET /carregar-cache
-```
-
-> Rota de manutenção local: não é necessária para consumidores da API. Não acione para verificar disponibilidade; use `/distribuidoras/status`.
+**Mudança incompatível restrita à antiga rota de manutenção:** `/carregar-cache` foi descontinuada permanentemente. Responde HTTP 410 e JSON (HEAD não possui corpo) para todos os métodos HTTP suportados, sem disparar download ou alterar o cache. Não há substituto público. As 28 operações REST documentadas e as nove ferramentas MCP permanecem inalteradas. Integrações devem retirar chamadas manuais de atualização e usar `/distribuidoras/status` para verificar se o serviço está ativo; consultas tarifárias retornam 503 quando os dados necessários estão indisponíveis. `app.js` compõe as rotas HTTP sem iniciar atualizações; `index.js` controla a inicialização e o agendamento em segundo plano.
 
 ## Metodologia tarifária e fontes oficiais
 
