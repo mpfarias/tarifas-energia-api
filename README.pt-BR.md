@@ -1,10 +1,11 @@
 # API Brasileira de Tarifas de Energia Elétrica
 
-[English version](README.md) | **Português (Brasil)**
-
-API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar distribuidoras e estimar custos de consumo de energia.
+<p align="center"><strong>Dados oficiais da ANEEL para aplicações de energia, IoT e inteligência artificial.</strong></p>
+<p align="center">Consulte tarifas e distribuidoras, analise a vigência e estime custos de consumo.</p>
+<p align="center"><a href="README.md">English</a> · <strong>Português (Brasil)</strong></p>
 
 <p align="center">
+  <a href="https://github.com/mpfarias/tarifas-energia-api/releases/latest"><img alt="Versão estável" src="https://img.shields.io/github/v/release/mpfarias/tarifas-energia-api?color=0e7490"></a>
   <a href="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml"><img alt="Testes automatizados" src="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/github/license/mpfarias/tarifas-energia-api?color=0e7490"></a>
   <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white">
@@ -20,15 +21,25 @@ API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar
 
 **API pública:** [`https://tarifas-energia-api.onrender.com`](https://tarifas-energia-api.onrender.com) · **MCP:** `https://tarifas-energia-api.onrender.com/mcp`
 
-[Endpoints](#endpoints-da-api) · [Instalação](#como-começar) · [Metodologia](#metodologia-tarifária-e-fontes-oficiais) · [Testes](#testes) · [Licença](#licença)
+<p align="center">
+  <a href="https://tarifas-energia-api.onrender.com/docs"><strong>Testar no Swagger</strong></a> ·
+  <a href="https://tarifas-energia-api.onrender.com/distribuidoras/status">Status da API</a> ·
+  <a href="https://github.com/mpfarias/tarifas-energia-api/releases/tag/v1.1.0">Versão 1.1.0</a>
+</p>
+
+[Começar](#experimente-agora) · [Funcionalidades](#explore-as-funcionalidades) · [Endpoints](#endpoints-da-api) · [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp) · [Instalação](#como-começar) · [Metodologia](#metodologia-tarifária-e-fontes-oficiais) · [Testes](#testes) · [Licença](#licença)
 
 ## Versão 1.1.0
 
 Esta versão acrescenta três operações REST de leitura, preservando os contratos existentes da API:
 
-- [Calculadora de consumo por equipamento](#calculadora-de-consumo-por-equipamento): estime kWh e custos de TE/TUSD a partir da potência, horas diárias e dias.
-- [Projeção de consumo mensal](#projeção-de-consumo-mensal): projete o consumo observado até o fim de um ciclo de faturamento definido.
-- [Estimativa tarifária residencial detalhada](#estimativa-tarifária-residencial-detalhada): separe TE, TUSD e a bandeira oficial aplicável à data de referência.
+| Funcionalidade | Entrada de exemplo | Resultado histórico | Testar |
+|---|---|---:|---|
+| [Consumo de equipamento](#calculadora-de-consumo-por-equipamento) | 1.200 W × 8 h/dia × 30 dias | **288 kWh · R$ 214,09** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
+| [Projeção mensal](#projeção-de-consumo-mensal) | 100 kWh em 10 dias de um ciclo de 31 | **310 kWh · R$ 230,44** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
+| [Estimativa residencial](#estimativa-tarifária-residencial-detalhada) | 300 kWh; TE, TUSD e bandeira aplicável | **R$ 246,64** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
+
+Exemplos históricos de Neoenergia Brasília (01/01/2025 para equipamento e projeção; 01/08/2025 para estimativa detalhada, com bandeira vermelha patamar 2 e aplicabilidade confirmada). Os links consultam a API pública. Os valores podem mudar se a fonte histórica for revisada.
 
 As 24 operações REST documentadas e as seis ferramentas MCP existentes continuam cobertas pelos testes de regressão. As estimativas não representam a fatura final; não incluem impostos ou outros encargos. Consulte o [histórico de versões](https://github.com/mpfarias/tarifas-energia-api/releases).
 
@@ -38,7 +49,7 @@ As 24 operações REST documentadas e as seis ferramentas MCP existentes continu
 
 A documentação reúne 24 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
 
-A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de cálculo/projeção e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
+A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de estimativa de custo e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
 
 ## Experimente agora
 
@@ -55,22 +66,22 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 
 ## Explore as funcionalidades
 
-| O que você quer fazer? | Guia e exemplos |
-|---|---|
-| [Calcular consumo de equipamento](#calculadora-de-consumo-por-equipamento) | Potência, horas, dias e TE/TUSD B1 |
-| [Projetar consumo mensal](#projeção-de-consumo-mensal) | Consumo observado, dias restantes e custo estimado |
-| [Estimar tarifa residencial detalhada](#estimativa-tarifária-residencial-detalhada) | TE, TUSD e bandeira por competência |
-| [Identificar distribuidoras](#identificação-de-distribuidoras) | CNPJ, nome oficial e slug legado |
-| [Localizar por município](#consulta-de-distribuidoras-por-município) | Código IBGE e cobertura observada |
-| [Consultar tarifas vigentes](#busca-avançada-de-tarifas) | TE/TUSD, classe, UF e unidade |
-| [Consultar tarifas históricas](#consulta-histórica-de-tarifas-tetusd) | Data de vigência e resolução |
-| [Analisar evolução](#evolução-histórica-de-tarifas-por-período) | Intervalos, lacunas e sobreposições |
-| [Comparar distribuidoras](#comparação-tarifária-entre-distribuidoras) | Mesma data, categoria e unidade |
-| [Simular tarifa branca](#simulação-de-tarifa-branca) | Consumo por posto tarifário |
-| [Integrar dispositivos IoT](#integração-iot-e-consulta-tarifária-em-lote) | Até 20 consultas exatas por lote |
-| [Integrar agentes de IA](#integração-com-ia-via-model-context-protocol-mcp) | Seis ferramentas MCP somente leitura |
-| [Estimar custos](#estimativa-de-custo-de-energia) | Projeção residencial com bandeira vigente |
-| [Consultar bandeiras](#bandeiras-tarifárias) | Histórico mensal e bandeira atual |
+| O que você quer fazer? | Guia e exemplos | Testar |
+|---|---|---|
+| [Calcular consumo de equipamento](#calculadora-de-consumo-por-equipamento) | Potência, horas, dias e TE/TUSD B1 | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
+| [Projetar consumo mensal](#projeção-de-consumo-mensal) | Consumo observado, dias restantes e custo estimado | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
+| [Estimar tarifa residencial detalhada](#estimativa-tarifária-residencial-detalhada) | TE, TUSD e bandeira por competência | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
+| [Identificar distribuidoras](#identificação-de-distribuidoras) | CNPJ, nome oficial e slug legado | [JSON](https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=07522669000192) |
+| [Localizar por município](#consulta-de-distribuidoras-por-município) | Código IBGE e cobertura observada | [JSON](https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras) |
+| [Consultar tarifas vigentes](#busca-avançada-de-tarifas) | TE/TUSD, classe, UF e unidade | [JSON](https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&distribuidora=Neoenergia+Bras%C3%ADlia&classe=Residencial&subclasse=Baixa+Renda&subgrupo=B1&modalidade=Convencional+pr%C3%A9-pagamento&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh&pagina=1&limite=1) |
+| [Consultar tarifas históricas](#consulta-histórica-de-tarifas-tetusd) | Data de vigência e resolução | [JSON](https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=07522669000192&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh&pagina=1&limite=1) |
+| [Analisar evolução](#evolução-histórica-de-tarifas-por-período) | Intervalos, lacunas e sobreposições | [JSON](https://tarifas-energia-api.onrender.com/tarifas/evolucao?cnpj=07522669000192&data_inicio=2024-10-22&data_fim=2025-10-21&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh&pagina=1&limite=1) |
+| [Comparar distribuidoras](#comparação-tarifária-entre-distribuidoras) | Mesma data, categoria e unidade | [JSON](https://tarifas-energia-api.onrender.com/tarifas/comparacao?cnpjs=07522669000192%2C02341470000144&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh) |
+| [Simular tarifa branca](#simulação-de-tarifa-branca) | Consumo por posto tarifário | [JSON](https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca?cnpj=07522669000192&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&ponta_kwh=30&intermediario_kwh=30&fora_ponta_kwh=240) |
+| [Integrar dispositivos IoT](#integração-iot-e-consulta-tarifária-em-lote) | Até 20 consultas exatas por lote | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
+| [Integrar agentes de IA](#integração-com-ia-via-model-context-protocol-mcp) | Seis ferramentas MCP somente leitura | [SDK / MCP](#conexão-pelo-sdk-oficial-nodejs) |
+| [Estimar custos](#estimativa-de-custo-de-energia) | Projeção residencial com bandeira vigente | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
+| [Consultar bandeiras](#bandeiras-tarifárias) | Histórico mensal e bandeira atual | [JSON](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual) |
 
 Clique nos guias para ver parâmetros, exemplos e limitações. As respostas JSON mais extensas podem ser expandidas com um clique.
 
@@ -83,6 +94,9 @@ A API Brasileira de Tarifas de Energia Elétrica oferece acesso estruturado às 
 O projeto foi desenvolvido para facilitar a integração desses dados e apoiar aplicações de monitoramento energético, análise de consumo e estimativa de custos.
 
 ## Funcionalidades
+
+<details>
+<summary><strong>Expandir lista completa de funcionalidades</strong></summary>
 
 - Calculadora de consumo e custo tarifário de equipamentos a partir de potência e uso informados.
 - Projeção de consumo do ciclo de faturamento com média diária observada e custo TE/TUSD de referência.
@@ -104,7 +118,12 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 - Processamento de dados CSV.
 - Respostas da API REST em JSON.
 
+</details>
+
 ## Tecnologias utilizadas
+
+<details>
+<summary><strong>Expandir stack tecnológica</strong></summary>
 
 | Tecnologia | Finalidade |
 |---|---|
@@ -116,10 +135,13 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | SDK Model Context Protocol / Zod | Streamable HTTP e validação estrita das ferramentas |
 | Nodemon | Ambiente de desenvolvimento |
 
+</details>
+
 ## Endpoints da API
 
 | Método | Endpoint | Descrição |
 |---|---|---|
+| GET | `/` | Resposta inicial da API |
 | GET | `/docs` | Documentação interativa Swagger UI |
 | GET | `/openapi.json` | Especificação OpenAPI em JSON |
 | POST | `/mcp` | MCP Streamable HTTP somente leitura: seis ferramentas tarifárias |
@@ -134,6 +156,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Consulta histórico de TE/TUSD homologadas por data |
 | GET | `/tarifas/filtro` | Pesquisa tarifas oficiais de aplicação vigentes com paginação |
+| GET | `/distribuidoras/atualizar/csv-url` | URL CSV oficial configurada (somente metadados) |
 | GET | `/distribuidoras/status` | Consulta status da API |
 | GET | `/distribuidoras/bandeira/atual` | Consulta bandeira tarifária atual |
 | GET | `/distribuidoras/bandeira/historico` | Consulta histórico mensal de bandeiras efetivas |
@@ -163,7 +186,7 @@ curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?id
 Exemplo de resposta das capturas de 28 de dezembro de 2026 (metadados das fontes e aliases podem mudar):
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — identificação de distribuidoras</strong></summary>
 
 ```json
 {
@@ -247,7 +270,7 @@ curl 'https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras
 Exemplo de resposta da captura inicial publicada:
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — consulta municipal</strong></summary>
 
 ```json
 {
@@ -323,7 +346,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 Exemplo de resposta da captura ANEEL de 28 de dezembro de 2026 (valores e metadados mudam com atualizações oficiais):
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — busca avançada de tarifas</strong></summary>
 
 ```json
 {
@@ -386,7 +409,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=0752266900
 Exemplo da base oficial coletada em 28 de dezembro de 2026:
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — consulta histórica</strong></summary>
 
 ```json
 {
@@ -461,7 +484,7 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/evolucao' \
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026:
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — evolução histórica</strong></summary>
 
 ```json
 {
@@ -570,7 +593,7 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/comparacao' \
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — comparação entre distribuidoras</strong></summary>
 
 ```json
 {
@@ -758,7 +781,7 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca' \
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — simulação de tarifa branca</strong></summary>
 
 ```json
 {
@@ -933,7 +956,7 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/lote' \
 Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fonte podem variar):
 
 <details>
-<summary><strong>Expandir exemplo de resposta JSON</strong></summary>
+<summary><strong>Ver JSON — consulta em lote</strong></summary>
 
 ```json
 {

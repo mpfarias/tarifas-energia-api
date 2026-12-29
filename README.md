@@ -1,10 +1,11 @@
 # Brazilian Electricity Tariffs API
 
-**English** | [Português (Brasil)](README.pt-BR.md)
-
-A REST API for accessing Brazilian electricity tariff data, querying electricity distributors, and estimating energy consumption costs.
+<p align="center"><strong>Official ANEEL tariff data for energy applications, IoT and AI.</strong></p>
+<p align="center">Query tariffs and distributors, analyze validity periods, and estimate energy consumption costs.</p>
+<p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português (Brasil)</a></p>
 
 <p align="center">
+  <a href="https://github.com/mpfarias/tarifas-energia-api/releases/latest"><img alt="Stable release" src="https://img.shields.io/github/v/release/mpfarias/tarifas-energia-api?color=0e7490"></a>
   <a href="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml"><img alt="Automated tests" src="https://github.com/mpfarias/tarifas-energia-api/actions/workflows/cache-tests.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/mpfarias/tarifas-energia-api?color=0e7490"></a>
   <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white">
@@ -20,15 +21,25 @@ A REST API for accessing Brazilian electricity tariff data, querying electricity
 
 **Public API:** [`https://tarifas-energia-api.onrender.com`](https://tarifas-energia-api.onrender.com) · **MCP:** `https://tarifas-energia-api.onrender.com/mcp`
 
-[Endpoints](#api-endpoints) · [Installation](#getting-started) · [Methodology](#tariff-methodology-and-official-sources) · [Tests](#tests) · [License](#license)
+<p align="center">
+  <a href="https://tarifas-energia-api.onrender.com/docs"><strong>Try the API in Swagger</strong></a> ·
+  <a href="https://tarifas-energia-api.onrender.com/distribuidoras/status">API status</a> ·
+  <a href="https://github.com/mpfarias/tarifas-energia-api/releases/tag/v1.1.0">Release 1.1.0</a>
+</p>
+
+[Quick start](#quick-start) · [Capabilities](#explore-the-capabilities) · [Endpoints](#api-endpoints) · [AI integration](#ai-integration-via-model-context-protocol-mcp) · [Installation](#getting-started) · [Methodology](#tariff-methodology-and-official-sources) · [Tests](#tests) · [License](#license)
 
 ## Version 1.1.0
 
 This release adds three read-only REST operations while preserving the existing API contracts:
 
-- [Equipment consumption calculator](#equipment-consumption-calculator): estimate kWh and TE/TUSD costs from power, daily hours and days.
-- [Monthly consumption projection](#monthly-consumption-projection): project observed usage through an explicitly defined billing cycle.
-- [Detailed residential tariff estimate](#detailed-residential-tariff-estimate): separate TE, TUSD and the official applicable flag for a reference date.
+| Capability | Example input | Historical result | Try |
+|---|---|---:|---|
+| [Equipment consumption](#equipment-consumption-calculator) | 1,200 W × 8 h/day × 30 days | **288 kWh · BRL 214.09** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
+| [Monthly projection](#monthly-consumption-projection) | 100 kWh over 10 days of a 31-day cycle | **310 kWh · BRL 230.44** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
+| [Residential estimate](#detailed-residential-tariff-estimate) | 300 kWh; TE, TUSD and eligible flag | **BRL 246.64** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
+
+Historical examples for Neoenergia Brasília (2025-01-01 for equipment and projection; 2025-08-01 for detailed estimate, with red tier 2 and confirmed flag applicability). Links query the public API. Results may change if historical source records are revised.
 
 All 24 documented REST operations and six existing MCP tools remain covered by regression checks. Estimates are not final bills; taxes and other charges are excluded. See [releases](https://github.com/mpfarias/tarifas-energia-api/releases) for version history.
 
@@ -55,22 +66,22 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 
 ## Explore the capabilities
 
-| What do you want to do? | Guide and examples |
-|---|---|
-| [Calculate equipment consumption](#equipment-consumption-calculator) | Watts, hours, days and B1 TE/TUSD |
-| [Project monthly consumption](#monthly-consumption-projection) | Observed kWh, remaining days and estimated cost |
-| [Estimate detailed residential cost](#detailed-residential-tariff-estimate) | TE, TUSD and flag by reference month |
-| [Resolve distributor identity](#distributor-identity-resolution) | CNPJ, official name and legacy slug |
-| [Find municipal coverage](#municipality-distributor-lookup) | IBGE code and observed coverage |
-| [Search current tariffs](#advanced-tariff-search) | TE/TUSD, class, state and unit |
-| [Look up historical tariffs](#historical-tariff-lookup-tetusd) | Validity date and resolution |
-| [Analyze tariff evolution](#historical-tariff-evolution-by-period) | Intervals, gaps and overlaps |
-| [Compare distributors](#comparable-tariffs-across-distributors) | Same date, category and unit |
-| [Simulate white tariff](#white-tariff-simulation) | Consumption by time-of-use period |
-| [Integrate IoT devices](#iot-integration-and-bounded-batch-tariff-lookup) | Up to 20 exact lookups per batch |
-| [Connect AI agents](#ai-integration-via-model-context-protocol-mcp) | Six read-only MCP tools |
-| [Estimate costs](#energy-cost-estimation) | Residential estimate with current tariff flag |
-| [Query tariff flags](#tariff-flags) | Monthly history and current flag |
+| What do you want to do? | Guide and examples | Try |
+|---|---|---|
+| [Calculate equipment consumption](#equipment-consumption-calculator) | Watts, hours, days and B1 TE/TUSD | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
+| [Project monthly consumption](#monthly-consumption-projection) | Observed kWh, remaining days and estimated cost | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
+| [Estimate detailed residential cost](#detailed-residential-tariff-estimate) | TE, TUSD and flag by reference month | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
+| [Resolve distributor identity](#distributor-identity-resolution) | CNPJ, official name and legacy slug | [JSON](https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?identificador=07522669000192) |
+| [Find municipal coverage](#municipality-distributor-lookup) | IBGE code and observed coverage | [JSON](https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras) |
+| [Search current tariffs](#advanced-tariff-search) | TE/TUSD, class, state and unit | [JSON](https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&distribuidora=Neoenergia+Bras%C3%ADlia&classe=Residencial&subclasse=Baixa+Renda&subgrupo=B1&modalidade=Convencional+pr%C3%A9-pagamento&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh&pagina=1&limite=1) |
+| [Look up historical tariffs](#historical-tariff-lookup-tetusd) | Validity date and resolution | [JSON](https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=07522669000192&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh&pagina=1&limite=1) |
+| [Analyze tariff evolution](#historical-tariff-evolution-by-period) | Intervals, gaps and overlaps | [JSON](https://tarifas-energia-api.onrender.com/tarifas/evolucao?cnpj=07522669000192&data_inicio=2024-10-22&data_fim=2025-10-21&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh&pagina=1&limite=1) |
+| [Compare distributors](#comparable-tariffs-across-distributors) | Same date, category and unit | [JSON](https://tarifas-energia-api.onrender.com/tarifas/comparacao?cnpjs=07522669000192%2C02341470000144&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh) |
+| [Simulate white tariff](#white-tariff-simulation) | Consumption by time-of-use period | [JSON](https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca?cnpj=07522669000192&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&ponta_kwh=30&intermediario_kwh=30&fora_ponta_kwh=240) |
+| [Integrate IoT devices](#iot-integration-and-bounded-batch-tariff-lookup) | Up to 20 exact lookups per batch | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
+| [Connect AI agents](#ai-integration-via-model-context-protocol-mcp) | Six read-only MCP tools | [SDK / MCP](#connect-using-the-official-sdk-nodejs) |
+| [Estimate costs](#energy-cost-estimation) | Residential estimate with current tariff flag | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
+| [Query tariff flags](#tariff-flags) | Monthly history and current flag | [JSON](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual) |
 
 Select a guide for parameters, examples and limitations. Expand the longer JSON responses with a click.
 
@@ -83,6 +94,9 @@ The Brazilian Electricity Tariffs API provides structured access to electricity 
 The project was developed to simplify electricity tariff data integration and support applications related to energy monitoring, consumption analysis, and cost estimation.
 
 ## Features
+
+<details>
+<summary><strong>Expand the complete feature inventory</strong></summary>
 
 - Equipment consumption and regulated cost calculator from explicit power and usage.
 - Billing-cycle consumption projection using observed daily average and reference TE/TUSD cost.
@@ -104,7 +118,12 @@ The project was developed to simplify electricity tariff data integration and su
 - CSV data processing
 - JSON-based REST API responses
 
+</details>
+
 ## Technology Stack
+
+<details>
+<summary><strong>Expand the technology stack</strong></summary>
 
 | Technology | Purpose |
 |---|---|
@@ -116,10 +135,13 @@ The project was developed to simplify electricity tariff data integration and su
 | Model Context Protocol SDK / Zod | Streamable HTTP and strict tool input validation |
 | Nodemon | Development environment |
 
+</details>
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/` | API root response |
 | GET | `/docs` | Interactive Swagger UI reference |
 | GET | `/openapi.json` | OpenAPI JSON specification |
 | POST | `/mcp` | Read-only MCP Streamable HTTP: six tariff tools |
@@ -134,6 +156,7 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/tarifas/evolucao` | Chronological tariff evolution over an inclusive date range |
 | GET | `/tarifas/historico?cnpj=CNPJ&data=YYYY-MM-DD` | Query historical regulated TE/TUSD by date |
 | GET | `/tarifas/filtro` | Search current official application tariffs with pagination |
+| GET | `/distribuidoras/atualizar/csv-url` | Configured official CSV URL (metadata only) |
 | GET | `/distribuidoras/status` | Check API status |
 | GET | `/distribuidoras/bandeira/atual` | Retrieve current tariff flag |
 | GET | `/distribuidoras/bandeira/historico` | Retrieve effective monthly tariff flag history |
@@ -163,7 +186,7 @@ curl 'https://tarifas-energia-api.onrender.com/identificadores/distribuidoras?id
 Example response from the 28 December 2026 snapshots (source metadata and aliases can change):
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — distributor identity</strong></summary>
 
 ```json
 {
@@ -247,7 +270,7 @@ curl 'https://tarifas-energia-api.onrender.com/municipios/5300108/distribuidoras
 Example response from the initial published snapshot:
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — municipality lookup</strong></summary>
 
 ```json
 {
@@ -323,7 +346,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 Example response from the ANEEL capture of 28 December 2026 (values and metadata change with official updates):
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — advanced tariff search</strong></summary>
 
 ```json
 {
@@ -386,7 +409,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/historico?cnpj=0752266900
 Example from the official dataset collected on 28 December 2026:
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — historical tariff lookup</strong></summary>
 
 ```json
 {
@@ -461,7 +484,7 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/evolucao' \
 Example response from the official 28 December 2026 capture:
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — tariff evolution</strong></summary>
 
 ```json
 {
@@ -570,7 +593,7 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/comparacao' \
 Example response from the 28 December 2026 official capture (source dates may change):
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — distributor comparison</strong></summary>
 
 ```json
 {
@@ -758,7 +781,7 @@ curl -G 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca' \
 Example response using the official capture of 28 December 2026 (source dates may change):
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — white tariff simulation</strong></summary>
 
 ```json
 {
@@ -933,7 +956,7 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/lote' \
 Example response from the official 28 December 2026 capture (source dates may change):
 
 <details>
-<summary><strong>Expand JSON response example</strong></summary>
+<summary><strong>View JSON — batch tariff lookup</strong></summary>
 
 ```json
 {
