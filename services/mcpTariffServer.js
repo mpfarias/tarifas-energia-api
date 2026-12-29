@@ -13,6 +13,7 @@ import flags,{announcedFlags} from '../data/bandeiras.js';
 import {parseEnergySavings,simulateEnergySavings} from './energySavingsModel.js';
 
 import {parseEquipmentProfile,estimateEquipmentProfile,equipmentProfileId} from './equipmentProfileModel.js';
+import {parseEnergyMeasurements,analyzeEnergyMeasurements,measurementZones,timestampPattern} from './energyMeasurementsModel.js';
 const text=z.string().min(1).max(120);
 const cnpj=z.string().regex(/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/).describe('Exact distributor CNPJ; preserve leading zeros.');
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Non-future validity date, YYYY-MM-DD, Brasília.');
@@ -69,5 +70,8 @@ export function createTariffMcpServer({getAdvanced=getAdvancedSnapshot,getHistor
   register('estimate_equipment_profile','Rank 1–50 equipment groups by estimated monthly consumption with one conventional B1 tariff; annual projection assumes 12 identical months. Optional flag inclusion; not a final bill or forecast. Use non-sensitive IDs and names.',
     {cnpj,data:date,bandeira_aplicavel:z.boolean(),equipamentos:z.array(z.strictObject({...scenario.shape,id:z.string().regex(equipmentProfileId),nome:z.string().min(1).max(80),quantidade:z.number().int().min(1).max(1000),dias:z.number().int().min(1).max(31)})).min(1).max(50)},
     (args,t)=>parseEquipmentProfile(args,t),(s,o,t)=>{const {history,announcements}=getFlags();return estimateEquipmentProfile(s,o,SOURCE,history,announcements,t);},getHistory);
+  register('analyze_energy_measurements','Analyze up to 50 independent metered Wh intervals by local date, device and official residential B1 reference. No overlap, cross-midnight proration, telemetry storage or bill prediction. Do not combine master and submeters.',
+    {cnpj,bandeira_aplicavel:z.boolean(),fuso_horario:z.enum(measurementZones).optional(),medicoes:z.array(z.strictObject({dispositivo:z.string().regex(equipmentProfileId),inicio:z.string().regex(timestampPattern),fim:z.string().regex(timestampPattern),consumo_wh:z.number().int().min(0).max(1000000000)})).min(1).max(50)},
+    (args,t)=>parseEnergyMeasurements(args,t),(s,o,t)=>{const {history,announcements}=getFlags();return analyzeEnergyMeasurements(s,o,SOURCE,history,announcements,t);},getHistory);
   return server;
 }
