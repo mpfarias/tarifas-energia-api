@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' };
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -37,7 +38,7 @@ test('real MCP SDK handshake, discovery, all six read-only tools and strict sche
   };
   try{
     await client.connect(new StreamableHTTPClientTransport(new URL(server.url)));
-    assert.equal(client.getServerVersion().name,'tarifas-energia-api');
+    assert.deepEqual(client.getServerVersion(),{name:'tarifas-energia-api',version:metadata.version});
     const {tools}=await client.listTools();
     assert.deepEqual(tools.map(t=>t.name).sort(),['batch_tariff_lookup','compare_distributors','get_historical_tariffs','get_tariff_evolution','search_current_tariffs','simulate_white_tariff']);
     for(const t of tools){assert.equal(t.annotations.readOnlyHint,true);assert.equal(t.annotations.destructiveHint,false);assert.equal(t.inputSchema.additionalProperties,false);}

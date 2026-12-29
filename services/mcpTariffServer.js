@@ -1,4 +1,5 @@
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
+import metadata from '../package.json' with { type: 'json' };
 import * as z from 'zod/v4';
 import {SOURCE,getAdvancedSnapshot,getHistoricalSnapshot,parseAdvancedQuery,queryAdvancedTariffs} from './advancedTariffService.js';
 import {parseHistoricalQuery,queryHistoricalTariffs} from './historicalTariffModel.js';
@@ -28,7 +29,7 @@ const jsonResult=(snapshot,result)=>{
 };
 
 export function createTariffMcpServer({getAdvanced=getAdvancedSnapshot,getHistory=getHistoricalSnapshot}={}){
-  const server=new McpServer({name:'tarifas-energia-api',version:'1.0.0'},{capabilities:{tools:{}}});
+  const server=new McpServer({name:'tarifas-energia-api',version:metadata.version},{capabilities:{tools:{}}});
   function register(name,description,schema,parse,run,getSnapshot){
     server.registerTool(name,{description,inputSchema:z.strictObject(schema),annotations:readOnly},args=>{
       const today=saoPauloDate();

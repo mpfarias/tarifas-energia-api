@@ -1,4 +1,5 @@
 import express from 'express';
+import metadata from '../package.json' with { type: 'json' };
 import { isCurrent, saoPauloDate } from '../services/tariffModel.js';
 import {
     listarDistribuidoras,
@@ -37,7 +38,7 @@ router.use((req, res, next) => {
 
 // ROTAS FIXAS PRIMEIRO
 router.get('/status', (req, res) => {
-    res.json({ sucesso: true, dados: { status: 'ok', versao: '1.0.0' } });
+    res.json({ sucesso: true, dados: { status: 'ok', versao: metadata.version } });
 });
 
 router.get('/buscar', buscarDistribuidorasPorNome);

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Brazilian Electricity Tariffs API | API Brasileira de Tarifas",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Dados públicos da ANEEL / Official ANEEL public data. Consulte tarifas homologadas TE/TUSD, vigências, bandeiras, distribuidoras e simulações. **Não representa a fatura final** / **Not a final electricity bill**. A API valida os parâmetros; resultados ausentes ou ambíguos não são preços zero. Sem chave de API. Exemplos de respostas capturados em 28/12/2026; listas extensas foram abreviadas. / Response examples captured on 2026-12-28; long lists shortened. MCP is documented separately in the bilingual README.",
     "license": {
       "name": "MIT",
@@ -113,7 +113,7 @@
                   "sucesso": true,
                   "dados": {
                     "status": "ok",
-                    "versao": "1.0.0"
+                    "versao": "1.1.0"
                   }
                 }
               }

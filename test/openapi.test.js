@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' };
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -20,6 +21,13 @@ import {parseIdentifier} from '../services/distributorIdentity.js';
 const jsonUrl=new URL('../docs/openapi.json',import.meta.url);
 const spec=JSON.parse(await readFile(jsonUrl,'utf8'));
 const today='2026-12-28';
+test('release metadata agrees across package, lockfile and OpenAPI',async()=>{
+ const lock=JSON.parse(await readFile(new URL('../package-lock.json',import.meta.url),'utf8'));
+ assert.equal(lock.version,metadata.version);
+ assert.equal(lock.packages[''].version,metadata.version);
+ assert.equal(spec.info.version,metadata.version);
+ assert.equal(spec.paths['/distribuidoras/status'].get.responses['200'].content['application/json'].example.dados.versao,metadata.version);
+});
 // OpenAPI 3.0 uses a boolean exclusiveMinimum; use JSON Schema numeric form for Ajv.
 const convert=schema=>JSON.parse(JSON.stringify(schema),(k,v)=>{
  if(v&&typeof v==='object'&&!Array.isArray(v)){
