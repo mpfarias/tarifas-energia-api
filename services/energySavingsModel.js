@@ -24,21 +24,35 @@ export function parseEnergySavings(body,today=saoPauloDate(),requireInvestment=f
   return {atual:parse(body.atual),proposto:parse(body.proposto),includeFlag:body.bandeira_aplicavel,
     investment:Object.hasOwn(body,'investimento_reais')?investmentCents(body.investimento_reais):null};
 }
-const nano=o=>o.power*o.hours*BigInt(o.days);
+export const nano=o=>o.power*o.hours*BigInt(o.days);
 const units=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1000000?BigInt(n.toFixed(8).replace('.','')):null;
-function round(n,d){return n<0n?-round(-n,d):(2n*n+d)/(2n*d);}
+export function round(n,d){return n<0n?-round(-n,d):(2n*n+d)/(2n*d);}
 const divisor=1000000000000000n;
-const money=n=>Number(round(n,divisor))/100;
-const kwh=n=>Number(n)/1e9;
+export const energyCents=n=>round(n,divisor);
+export const money=n=>Number(energyCents(n))/100;
+export const kwh=n=>Number(n)/1e9;
 // JSON numbers cannot represent arbitrarily large hundredths precisely.
 const safeHundredths=n=>n>BigInt(Number.MAX_SAFE_INTEGER)||n< -BigInt(Number.MAX_SAFE_INTEGER)?null:Number(n)/100;
-export function simulateEnergySavings(snapshot,options,source,history,announcements,today=saoPauloDate()){
-  const reference=estimateDetailedResidential(snapshot,{lookup:options.atual.lookup,milli:0n},source,history,announcements,today);
+export function resolveEnergyReference(snapshot,lookup,includeFlag,source,history,announcements,today=saoPauloDate()){
+  const reference=estimateDetailedResidential(snapshot,{lookup,milli:0n},source,history,announcements,today);
   if(!reference)return null;
   const d=reference.dados,te=units(d.tarifa?.te),tusd=units(d.tarifa?.tusd);
-  const flag=options.includeFlag?units(d.bandeira?.valor_adicional_kwh):0n;
+  const flag=includeFlag?units(d.bandeira?.valor_adicional_kwh):0n;
   const complete=te!==null&&tusd!==null&&flag!==null;
   const rate=complete?te+tusd+flag:null;
+  return {complete,rate,dados:{
+    cnpj:d.cnpj,data:d.data,bandeira_aplicavel:includeFlag,
+    situacao_tarifa:d.tarifa&&(te===null||tusd===null)?'registro_invalido':d.situacao_tarifa,
+    registros_tarifa:d.registros_tarifa,tarifa:d.tarifa,
+    situacao_bandeira:includeFlag?d.situacao_bandeira:'nao_incluida',
+    bandeira:includeFlag?d.bandeira:null,
+    tarifa_total_kwh:rate===null?null:Number(rate)/1e8},
+    fonte:reference.fonte,fonte_bandeira:includeFlag?reference.fonte_bandeira:null};
+}
+export function simulateEnergySavings(snapshot,options,source,history,announcements,today=saoPauloDate()){
+  const reference=resolveEnergyReference(snapshot,options.atual.lookup,options.includeFlag,source,history,announcements,today);
+  if(!reference)return null;
+  const {complete,rate}=reference;
   const a=nano(options.atual),b=nano(options.proposto),delta=a-b;
   const cost=usage=>complete?money(usage*rate):null;
   const scenario=(o,n)=>({potencia_w:Number(o.power)/1000,horas_por_dia:Number(o.hours)/1000,consumo_kwh:kwh(n),valor_estimado:cost(n)});
@@ -50,15 +64,10 @@ export function simulateEnergySavings(snapshot,options,source,history,announceme
     situacao:!complete?'dados_insuficientes':savings<=0n?'sem_economia_positiva':months===null?'fora_limite_numerico':'calculado'
   };
   return {sucesso:true,estimativa_completa:complete,dados:{
-    cnpj:d.cnpj,data:d.data,dias:options.atual.days,bandeira_aplicavel:options.includeFlag,
-    situacao_tarifa:d.tarifa&&(te===null||tusd===null)?'registro_invalido':d.situacao_tarifa,
-    registros_tarifa:d.registros_tarifa,tarifa:d.tarifa,
-    situacao_bandeira:options.includeFlag?d.situacao_bandeira:'nao_incluida',
-    bandeira:options.includeFlag?d.bandeira:null,
-    tarifa_total_kwh:rate===null?null:Number(rate)/1e8,
+    ...reference.dados,dias:options.atual.days,
     atual:scenario(options.atual,a),proposto:scenario(options.proposto,b),
     economia_kwh:kwh(delta),economia_percentual:a===0n?null:safeHundredths(round(delta*10000n,a)),
     economia_mensal:savings===null?null:money(savings),
     economia_anual:savings===null?null:money(savings*12n),retorno:payback,moeda:'BRL'},
-    metodologia:methodology,fonte:reference.fonte,fonte_bandeira:options.includeFlag?reference.fonte_bandeira:null};
+    metodologia:methodology,fonte:reference.fonte,fonte_bandeira:reference.fonte_bandeira};
 }

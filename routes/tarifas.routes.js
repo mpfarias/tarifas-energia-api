@@ -16,6 +16,8 @@ import { parseDetailedResidentialQuery, estimateDetailedResidential } from '../s
 
 import {parseEnergySavings,simulateEnergySavings} from '../services/energySavingsModel.js';
 
+import {parseEquipmentProfile,estimateEquipmentProfile} from '../services/equipmentProfileModel.js';
+
 export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistory = getHistoricalSnapshot, getFlags = () => ({history:flags,announcements:announcedFlags})) {
   const router = express.Router();
   router.get('/filtro', (req,res) => {
@@ -108,6 +110,17 @@ export function createTarifasRouter(getSnapshot = getAdvancedSnapshot, getHistor
       return res.set('X-Tariff-Source',snapshot.source??'aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
     });
   }
+  router.post('/consumo/equipamentos',(req,res)=>{
+    if(!req.is('application/json'))return res.status(415).json({sucesso:false,erro:'Use Content-Type: application/json.'});
+    if(Object.keys(req.query).length)return res.status(400).json({sucesso:false,erro:'Informe as consultas somente no corpo JSON.'});
+    let options;
+    try{options=parseEquipmentProfile(req.body);}
+    catch(error){return res.status(400).json({sucesso:false,erro:error.message});}
+    const snapshot=getHistory(),{history,announcements}=getFlags();
+    const result=estimateEquipmentProfile(snapshot,options,SOURCE,history,announcements);
+    if(!result)return res.set('Retry-After','60').status(503).json({sucesso:false,erro:'Histórico tarifário temporariamente indisponível.'});
+    return res.set('X-Tariff-Source',snapshot.source??'aneel-csv').set('X-Tariff-Data-Date',snapshot.date).json(result);
+  });
   router.post('/lote',(req,res)=>{
     if(!req.is('application/json'))return res.status(415).json({sucesso:false,erro:'Use Content-Type: application/json.'});
     if(Object.keys(req.query).length)return res.status(400).json({sucesso:false,erro:'Informe as consultas somente no corpo JSON.'});
