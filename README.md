@@ -22,6 +22,16 @@ A REST API for accessing Brazilian electricity tariff data, querying electricity
 
 [Endpoints](#api-endpoints) · [Installation](#getting-started) · [Methodology](#tariff-methodology-and-official-sources) · [Tests](#tests) · [License](#license)
 
+## Version 1.1.0
+
+This release adds three read-only REST operations while preserving the existing API contracts:
+
+- [Equipment consumption calculator](#equipment-consumption-calculator): estimate kWh and TE/TUSD costs from power, daily hours and days.
+- [Monthly consumption projection](#monthly-consumption-projection): project observed usage through an explicitly defined billing cycle.
+- [Detailed residential tariff estimate](#detailed-residential-tariff-estimate): separate TE, TUSD and the official applicable flag for a reference date.
+
+All 24 documented REST operations and six existing MCP tools remain covered by regression checks. Estimates are not final bills; taxes and other charges are excluded. See [releases](https://github.com/mpfarias/tarifas-energia-api/releases) for version history.
+
 ## Interactive Swagger / OpenAPI reference
 
 [**Open Swagger UI — try the endpoints**](https://tarifas-energia-api.onrender.com/docs) · [OpenAPI 3.0.3 specification (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)

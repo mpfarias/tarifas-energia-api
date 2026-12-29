@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' };
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -17,7 +18,9 @@ test('HTTP endpoints: status, input validation, estimates and expired tariffs', 
   const url='http://127.0.0.1:'+server.address().port+'/distribuidoras';
   const post=body=>fetch(url+'/projecao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   try {
-    assert.equal((await fetch(url+'/status')).status,200);
+    const status = await fetch(url+'/status');
+    assert.equal(status.status,200);
+    assert.deepEqual(await status.json(),{sucesso:true,dados:{status:'ok',versao:metadata.version}});
     for (const uf of ['DF','GO']) {
       const response = await fetch(url+'/estado/'+uf);
       assert.equal(response.status,200);

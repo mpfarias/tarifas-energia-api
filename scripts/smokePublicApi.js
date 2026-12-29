@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import SwaggerParser from '@apidevtools/swagger-parser';
@@ -10,7 +11,7 @@ const get=(path,opts={})=>fetch(root+path,{signal:AbortSignal.timeout(60000),...
 let count=0;const ok=label=>{console.log('PASS',label);count++};
 const local=JSON.parse(await readFile(new URL('../docs/openapi.json',import.meta.url),'utf8'));
 const specResponse=await get('/openapi.json');assert.equal(specResponse.status,200);
-const spec=await specResponse.json();assert.deepEqual(spec,local);ok('deployed OpenAPI spec matches committed content');
+const spec=await specResponse.json();assert.equal(spec.info.version,metadata.version);assert.deepEqual(spec,local);ok('deployed OpenAPI spec matches committed content');
 const api=await SwaggerParser.validate(structuredClone(spec));
 const ajv=new Ajv({strict:false});addFormats(ajv);
 const convert=s=>JSON.parse(JSON.stringify(s),(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){if(v.exclusiveMinimum===true){v.exclusiveMinimum=v.minimum;delete v.minimum;}else if(v.exclusiveMinimum===false)delete v.exclusiveMinimum;}return v;});
@@ -24,6 +25,7 @@ for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Objec
  const val=m['application/json']?await r.json():await r.text();
  const validate=ajv.compile(convert((m['application/json']??m['text/plain']).schema));
  assert.ok(validate(val),op.operationId+' '+JSON.stringify(validate.errors));
+ if(op.operationId==='getStatus')assert.equal(val.dados.versao,metadata.version);
  if(op.operationId==='getSourceUrl')assert.deepEqual(val,m['application/json'].example);
  if(op.operationId==='compareDistributors')assert.deepEqual(val.dados.map(x=>x.te_tusd),[0.74336,0.66061]);
  if(op.operationId==='simulateWhiteTariff')assert.equal(val.valores_estimados.branca,216.95);
@@ -56,6 +58,7 @@ const green=await get(detailPath.replace('data=2025-08-01','data=2025-01-01'));a
 const client=new Client({name:'release-regression',version:'1.0.0'});
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(root+'/mcp')));
+ assert.deepEqual(client.getServerVersion(),{name:'tarifas-energia-api',version:metadata.version});ok('MCP server release version');
  const {tools}=await client.listTools();
  const cnpj='07522669000192',other='02341470000144';
  const dims={classe:'Residencial',subclasse:'Residencial',subgrupo:'B1',modalidade:'Convencional',posto:'Não se aplica',unidade:'R$/kWh'};

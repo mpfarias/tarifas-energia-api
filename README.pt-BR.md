@@ -22,6 +22,16 @@ API REST para acessar dados de tarifas de energia elétrica do Brasil, consultar
 
 [Endpoints](#endpoints-da-api) · [Instalação](#como-começar) · [Metodologia](#metodologia-tarifária-e-fontes-oficiais) · [Testes](#testes) · [Licença](#licença)
 
+## Versão 1.1.0
+
+Esta versão acrescenta três operações REST de leitura, preservando os contratos existentes da API:
+
+- [Calculadora de consumo por equipamento](#calculadora-de-consumo-por-equipamento): estime kWh e custos de TE/TUSD a partir da potência, horas diárias e dias.
+- [Projeção de consumo mensal](#projeção-de-consumo-mensal): projete o consumo observado até o fim de um ciclo de faturamento definido.
+- [Estimativa tarifária residencial detalhada](#estimativa-tarifária-residencial-detalhada): separe TE, TUSD e a bandeira oficial aplicável à data de referência.
+
+As 24 operações REST documentadas e as seis ferramentas MCP existentes continuam cobertas pelos testes de regressão. As estimativas não representam a fatura final; não incluem impostos ou outros encargos. Consulte o [histórico de versões](https://github.com/mpfarias/tarifas-energia-api/releases).
+
 ## Documentação interativa Swagger / OpenAPI
 
 [**Abrir Swagger UI — testar endpoints**](https://tarifas-energia-api.onrender.com/docs) · [Especificação OpenAPI 3.0.3 (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
