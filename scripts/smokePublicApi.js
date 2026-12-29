@@ -33,6 +33,7 @@ for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Objec
  if(op.operationId==='projectMonthlyConsumption'){assert.equal(val.dados.dias_observados,10);assert.equal(val.dados.dias_restantes,21);assert.equal(val.dados.consumo_projetado_kwh,310);assert.equal(val.dados.valor_estimado,230.44);}
  if(op.operationId==='estimateDetailedResidential'){assert.equal(val.dados.valor_te,117.19);assert.equal(val.dados.valor_tusd,105.82);assert.equal(val.dados.valor_bandeira,23.63);assert.equal(val.dados.valor_estimado,246.64);assert.equal(val.dados.bandeira.patamar,2);assert.equal(val.fonte_bandeira.origem,'acionamento_aneel');}
  if(['simulateEnergySavings','simulateEnergyPayback'].includes(op.operationId)){assert.equal(val.dados.economia_mensal,88.79);assert.equal(val.dados.economia_anual,1065.48);if(op.operationId==='simulateEnergyPayback')assert.equal(val.dados.retorno.meses,6.76);}
+ if(op.operationId==='estimateEquipmentProfile'){assert.equal(val.dados.consumo_mensal_kwh,298.5);assert.equal(val.dados.custo_mensal,245.41);assert.equal(val.dados.custo_anual,2944.87);assert.equal(val.dados.maior_consumidor_id,'ar');}
  if(op.operationId==='batchTariffLookup')assert.equal(val.lote_completo,true);
  ok(op.operationId);
 }
@@ -56,6 +57,11 @@ for(const [path,label] of [[detailPath+'&consumo_kwh=1','duplicate consumption']
 }
 const partial=await get(detailPath.replace('07522669000192','00000000000000'));assert.equal(partial.status,200);const detail=await partial.json();assert.equal(detail.estimativa_completa,false);assert.equal(detail.dados.valor_te,null);assert.equal(detail.dados.valor_bandeira,23.63);assert.equal(detail.dados.valor_estimado,null);const detailSchema=api.paths['/tarifas/consumo/residencial'].get.responses['200'].content['application/json'].schema;assert.ok(ajv.compile(convert(detailSchema))(detail));ok('detailed missing tariff remains null and schema valid');
 const green=await get(detailPath.replace('data=2025-08-01','data=2025-01-01'));assert.equal(green.status,200);const greenDetail=await green.json();assert.equal(greenDetail.dados.valor_bandeira,0);assert.equal(greenDetail.dados.valor_estimado,223.01);ok('detailed verified green flag');
+const profileBody=spec.paths['/tarifas/consumo/equipamentos'].post.requestBody.content['application/json'].example;
+const profilePost=body=>get('/tarifas/consumo/equipamentos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const missingProfile=await profilePost({...profileBody,cnpj:'00000000000000'});assert.equal(missingProfile.status,200);const mp=await missingProfile.json();assert.equal(mp.estimativa_completa,false);assert.equal(mp.dados.custo_mensal,null);assert.equal(mp.dados.consumo_mensal_kwh,298.5);ok('profile missing tariff retains usage');
+const duplicateProfile=await profilePost({...profileBody,equipamentos:[profileBody.equipamentos[0],profileBody.equipamentos[0]]});assert.equal(duplicateProfile.status,400);ok('profile rejects duplicate IDs');
+const zeroProfile=await profilePost({...profileBody,equipamentos:profileBody.equipamentos.map(e=>({...e,potencia_w:'0'}))});assert.equal(zeroProfile.status,200);const zp=await zeroProfile.json();assert.equal(zp.dados.custo_mensal,0);assert.equal(zp.dados.maior_consumidor_id,null);ok('profile zero consumption');
 const client=new Client({name:'release-regression',version:'1.0.0'});
 try{
  await client.connect(new StreamableHTTPClientTransport(new URL(root+'/mcp')));
@@ -71,6 +77,7 @@ try{
   ['compare_distributors',{cnpjs:[cnpj,other],data,...dims},v=>assert.deepEqual(v.dados.map(x=>x.te_tusd),[0.74336,0.66061])],
   ['simulate_white_tariff',{cnpj,data,classe:dims.classe,subclasse:dims.subclasse,subgrupo:'B1',ponta_kwh:'30',intermediario_kwh:'30',fora_ponta_kwh:'240'},v=>assert.equal(v.valores_estimados.branca,216.95)],
   ['simulate_energy_savings',{cnpj,data,dias:30,bandeira_aplicavel:false,atual:{potencia_w:'1500',horas_por_dia:'6'},proposto:{potencia_w:'900',horas_por_dia:'6'},investimento_reais:'600'},v=>{assert.equal(v.dados.economia_mensal,80.28);assert.equal(v.dados.retorno.meses,7.47);}],
+  ['estimate_equipment_profile',{cnpj,data,bandeira_aplicavel:false,equipamentos:[{id:'ar',nome:'AC',quantidade:2,potencia_w:'900',horas_por_dia:'4',dias:30}]},v=>{assert.equal(v.dados.consumo_mensal_kwh,216);assert.equal(v.dados.custo_mensal,160.57);}],
   ['batch_tariff_lookup',{consultas:[{id:'a',cnpj,data,...dims}]},v=>assert.equal(v.lote_completo,true)]
  ];
  assert.deepEqual(tools.map(t=>t.name).sort(),cases.map(c=>c[0]).sort());ok('MCP list tools regression');

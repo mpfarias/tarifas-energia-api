@@ -35,22 +35,23 @@ This release adds three read-only REST operations while preserving the existing 
 
 | Capability | Example input | Historical result | Try |
 |---|---|---:|---|
+| [Multi-equipment profile](#multi-equipment-consumption-profile) | Two 900 W AC units and a 5,500 W shower | **298.5 kWh · BRL 245.41** | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
 | [Energy savings and payback](#energy-savings-and-payback) | 1,500 W vs 900 W × 6 h/day × 30 days | **108 kWh · BRL 88.79 saved** | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
 | [Equipment consumption](#equipment-consumption-calculator) | 1,200 W × 8 h/day × 30 days | **288 kWh · BRL 214.09** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
 | [Monthly projection](#monthly-consumption-projection) | 100 kWh over 10 days of a 31-day cycle | **310 kWh · BRL 230.44** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
 | [Residential estimate](#detailed-residential-tariff-estimate) | 300 kWh; TE, TUSD and eligible flag | **BRL 246.64** | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
 
-Historical examples for Neoenergia Brasília (2025-01-01 for equipment and projection; 2025-08-01 for detailed estimate, with red tier 2 and confirmed flag applicability). Links query the public API. Results may change if historical source records are revised.
+Historical examples for Neoenergia Brasília (2025-01-01 for equipment and projection; 2025-08-01 for detailed estimate, savings and profile, with red tier 2 and confirmed flag applicability). Links query the public API. Results may change if historical source records are revised.
 
-All 26 documented REST operations and seven MCP tools remain covered by regression checks. Estimates are not final bills; taxes and other charges are excluded. See [releases](https://github.com/mpfarias/tarifas-energia-api/releases) for version history.
+All 27 documented REST operations and eight MCP tools remain covered by regression checks. Estimates are not final bills; taxes and other charges are excluded. See [releases](https://github.com/mpfarias/tarifas-energia-api/releases) for version history.
 
 ## Interactive Swagger / OpenAPI reference
 
 [**Open Swagger UI — try the endpoints**](https://tarifas-energia-api.onrender.com/docs) · [OpenAPI 3.0.3 specification (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-The reference covers 26 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
+The reference covers 27 REST operations. Expand an operation, select `Try it out`, enter parameters (or the JSON body) and select `Execute`. The UI displays the cURL command, HTTP status, headers and actual response. Fixed examples captured on 2026-12-28 are illustrative; live results depend on source availability and validity. Long example lists have been shortened.
 
-The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimates, savings/payback simulations and batch lookup calculations. The `/carregar-cache` maintenance route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
+The UI is self-hosted, with no external CDN or validator, and permits only documented GET queries and the read-only POST cost estimates, savings/payback simulations, equipment profiles and batch lookup calculations. The `/carregar-cache` maintenance route is excluded; MCP remains documented in the [AI integration guide](#ai-integration-via-model-context-protocol-mcp). To run locally, execute `npm ci` and `npm start` and open `http://localhost:3000/docs`.
 
 ## Quick start
 
@@ -70,6 +71,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 | What do you want to do? | Guide and examples | Try |
 |---|---|---|
 | [Simulate energy savings and payback](#energy-savings-and-payback) | Compare two usage scenarios and incremental investment | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
+| [Analyze multiple equipment groups](#multi-equipment-consumption-profile) | Aggregate costs, usage and ranking | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
 | [Calculate equipment consumption](#equipment-consumption-calculator) | Watts, hours, days and B1 TE/TUSD | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
 | [Project monthly consumption](#monthly-consumption-projection) | Observed kWh, remaining days and estimated cost | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
 | [Estimate detailed residential cost](#detailed-residential-tariff-estimate) | TE, TUSD and flag by reference month | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
@@ -81,7 +83,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 | [Compare distributors](#comparable-tariffs-across-distributors) | Same date, category and unit | [JSON](https://tarifas-energia-api.onrender.com/tarifas/comparacao?cnpjs=07522669000192%2C02341470000144&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh) |
 | [Simulate white tariff](#white-tariff-simulation) | Consumption by time-of-use period | [JSON](https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca?cnpj=07522669000192&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&ponta_kwh=30&intermediario_kwh=30&fora_ponta_kwh=240) |
 | [Integrate IoT devices](#iot-integration-and-bounded-batch-tariff-lookup) | Up to 20 exact lookups per batch | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
-| [Connect AI agents](#ai-integration-via-model-context-protocol-mcp) | Seven read-only MCP tools | [SDK / MCP](#connect-using-the-official-sdk-nodejs) |
+| [Connect AI agents](#ai-integration-via-model-context-protocol-mcp) | Eight read-only MCP tools | [SDK / MCP](#connect-using-the-official-sdk-nodejs) |
 | [Estimate costs](#energy-cost-estimation) | Residential estimate with current tariff flag | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
 | [Query tariff flags](#tariff-flags) | Monthly history and current flag | [JSON](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual) |
 
@@ -100,6 +102,7 @@ The project was developed to simplify electricity tariff data integration and su
 <details>
 <summary><strong>Expand the complete feature inventory</strong></summary>
 
+- Multi-equipment consumption profile with aggregate and per-group costs, annual projection and usage ranking.
 - Energy savings and simple payback simulator for equipment upgrades or usage changes, including optional official flags.
 - Equipment consumption and regulated cost calculator from explicit power and usage.
 - Billing-cycle consumption projection using observed daily average and reference TE/TUSD cost.
@@ -147,13 +150,14 @@ The project was developed to simplify electricity tariff data integration and su
 | GET | `/` | API root response |
 | GET | `/docs` | Interactive Swagger UI reference |
 | GET | `/openapi.json` | OpenAPI JSON specification |
-| POST | `/mcp` | Read-only MCP Streamable HTTP: seven tariff tools |
+| POST | `/mcp` | Read-only MCP Streamable HTTP: eight tariff tools |
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Resolve distributor CNPJ, official names and legacy slugs |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Look up observed distributors by seven-digit IBGE municipality code |
 | POST | `/tarifas/lote` | Read-only batch of 1–20 exact tariff lookups for devices and applications |
 | GET | `/tarifas/consumo/equipamento` | Estimate equipment kWh and residential B1 TE/TUSD cost |
 | GET | `/tarifas/consumo/projecao` | Project cycle kWh and residential B1 TE/TUSD cost |
 | GET | `/tarifas/consumo/residencial` | Estimate TE, TUSD, flag and total at a reference date |
+| POST | `/tarifas/consumo/equipamentos` | Rank and aggregate 1–50 equipment groups on the same B1 tariff |
 | POST | `/tarifas/simulacao/economia` | Compare monthly/annual energy savings at an official reference tariff |
 | POST | `/tarifas/simulacao/retorno` | Same comparison with incremental investment and simple payback |
 | GET | `/tarifas/simulacao/branca` | Simulate white vs conventional TE/TUSD with explicit kWh per period |
@@ -672,6 +676,37 @@ Example response from the 28 December 2026 official capture (source dates may ch
 - **HTTP 503:** historical cache unavailable or older than seven calendar days; `Retry-After: 60`. The same official [ANEEL application tariff dataset](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), daily refresh, startup snapshot, source metadata and provenance headers as the historical endpoint are used. No download per request.
 - **Limitations:** informative comparison of regulated components only, not a ranking, final electricity bill, taxes, flags, subsidies, actual consumption or recommendation to change distributor. No eligibility or territorial coverage is inferred. Different categories and units cannot be mixed within a request. Existing endpoints remain unchanged.
 
+## Multi-equipment consumption profile
+
+POST `/tarifas/consumo/equipamentos` estimates a residential conventional B1 profile based on one distributor, reference date and optional official flag. The MCP tool `estimate_equipment_profile` accepts the same JSON. It does not collect telemetry, infer device power, or control equipment.
+
+| Input | Rule |
+|---|---|
+| `cnpj`, `data` | Exact distributor CNPJ and non-future reference date YYYY-MM-DD |
+| `bandeira_aplicavel` | Boolean: true includes official flag when applicable; false excludes it (not an eligibility decision) |
+| `equipamentos` | Array of 1–50 groups; monthly total at most 1,000,000 kWh |
+| Group `id`, `nome` | Unique ASCII ID (1–64, letters/digits/dot/underscore/colon/hyphen), label 1–80 without control characters or surrounding spaces; use non-sensitive names |
+| `quantidade`, `dias` | JSON integer 1–1000 units, 1–31 operating days per assumed month |
+| `potencia_w`, `horas_por_dia` | Decimal strings, 0–100000 W and 0–24 h, up to three decimal places; average power per unit |
+
+Example: two 900 W air conditioners operating 4 h/day and one 5,500 W shower operating 0.5 h/day for 30 days.
+
+```bash
+curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamentos' \
+  -H 'Content-Type: application/json' \
+  -d '{"cnpj":"07522669000192","data":"2025-08-01","bandeira_aplicavel":true,"equipamentos":[{"id":"chuveiro","nome":"Chuveiro","quantidade":1,"potencia_w":"5500","horas_por_dia":"0.5","dias":30},{"id":"ar","nome":"Ar-condicionado","quantidade":2,"potencia_w":"900","horas_por_dia":"4","dias":30}]}'
+```
+
+On the historical ANEEL reference of 2025-08-01 (Neoenergia Brasília, [REH 3406/2024](https://www2.aneel.gov.br/cedoc/reh20243406ti.pdf), [flag dataset](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42)), TE + TUSD + red tier 2 = BRL 0.82213/kWh.
+
+| Rank | Equipment group | Monthly kWh | Share | Monthly cost |
+|---|---|---:|---:|---:|
+| 1 | Air conditioners (2 units) | 216 | 72.36% | BRL 177.58 |
+| 2 | Shower | 82.5 | 27.64% | BRL 67.83 |
+| Total | 3 units | 298.5 | 100% | BRL 245.41 |
+
+Annual projection: 3,582 kWh and BRL 2,944.87. Each item's monthly kWh = quantity × average watts × hours/day × days / 1000. Annual values repeat 12 identical months at the reference price; no forecast. Ranking is by group consumption (ties preserve input order); shares are rounded separately and may not sum to exactly 100%. If zero total, shares and largest consumer ID are null. Costs are independently rounded to cents; monthly and annual rounding adjustments reconcile totals to the sum of group costs. If tariff or requested flag is missing, invalid or ambiguous, costs and adjustments are null but physical estimates and ranking remain available. Snapshot unavailable: HTTP 503; invalid body: 400; wrong media: 415. Response includes full tariff/flag provenance, `estimativa_completa`, totals, sorted `equipamentos`, and `maior_consumidor_id`. Not a final bill: excludes taxes, availability charge, public lighting and other charges. See [Swagger](https://tarifas-energia-api.onrender.com/docs) for details.
+
 ## Energy savings and payback
 
 Compare equipment replacements or changed usage with one official residential conventional B1 tariff (same CNPJ and reference date). Use POST `/tarifas/simulacao/economia` for savings only or POST `/tarifas/simulacao/retorno` with the incremental purchase/installation cost. Both are read-only. The same request is available in MCP as `simulate_energy_savings` (investment optional).
@@ -1117,6 +1152,7 @@ The public read-only MCP server is available at **`https://tarifas-energia-api.o
 | `get_tariff_evolution` | `cnpj`, `data_inicio`, `data_fim`, all six dimensions; optional pagination | GET `/tarifas/evolucao` |
 | `compare_distributors` | `cnpjs` (array of 2–10 distinct CNPJ strings), `data`, all six dimensions | GET `/tarifas/comparacao` |
 | `simulate_white_tariff` | `cnpj`, `data`, `classe`, `subclasse`, `subgrupo` (B1/B2/B3), `ponta_kwh`, `intermediario_kwh`, `fora_ponta_kwh` | GET `/tarifas/simulacao/branca` |
+| `estimate_equipment_profile` | `cnpj`, `data`, `bandeira_aplicavel`, `equipamentos` | POST `/tarifas/consumo/equipamentos` |
 | `simulate_energy_savings` | `cnpj`, `data`, `dias`, `bandeira_aplicavel`, `atual`, `proposto`; optional `investimento_reais` | POST `/tarifas/simulacao/economia` or `/tarifas/simulacao/retorno` |
 | `batch_tariff_lookup` | `consultas` (array of 1–20 objects, each with unique `id`, `cnpj`, `data` and all six dimensions) | POST `/tarifas/lote` |
 
@@ -1167,7 +1203,7 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/mcp' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"example","version":"1.0.0"}}}'
 ```
 
-The SDK handles initialization, initialized notification and tool discovery. Each request carries a single JSON-RPC message (no batches at transport level); use `batch_tariff_lookup` for multiple tariff queries. Subsequent requests use the negotiated `MCP-Protocol-Version` header. Stateless JSON responses; no session IDs, GET event stream, browser cross-origin access or DELETE session management. Requests with an unapproved Origin are rejected (403); only POST is supported (405). JSON body limit: 32 KiB, no compressed bodies (415), maximum eight concurrent requests per instance (429 with Retry-After), and a 128 KiB serialized tool-data limit (narrow filters or pages if exceeded). Tool arguments are strictly validated and all seven tools are annotated read-only. No arbitrary URLs, commands, write operations, device control or cache mutation. Compatibility with individual AI applications depends on their supported MCP transport and protocol versions.
+The SDK handles initialization, initialized notification and tool discovery. Each request carries a single JSON-RPC message (no batches at transport level); use `batch_tariff_lookup` for multiple tariff queries. Subsequent requests use the negotiated `MCP-Protocol-Version` header. Stateless JSON responses; no session IDs, GET event stream, browser cross-origin access or DELETE session management. Requests with an unapproved Origin are rejected (403); only POST is supported (405). JSON body limit: 32 KiB, no compressed bodies (415), maximum eight concurrent requests per instance (429 with Retry-After), and a 128 KiB serialized tool-data limit (narrow filters or pages if exceeded). Tool arguments are strictly validated and all eight tools are annotated read-only. No arbitrary URLs, commands, write operations, device control or cache mutation. Compatibility with individual AI applications depends on their supported MCP transport and protocol versions.
 
 ## Tariff flags
 
@@ -1269,7 +1305,7 @@ The ANEEL announcement of [23 December 2026](https://www.gov.br/aneel/pt-br/assu
 
 ## Tests
 
-After deploying a validated commit, run `node scripts/smokePublicApi.js` from the repository to check the public REST examples and schemas, Swagger assets, validation and all seven read-only MCP tools. This script never refreshes production cache. It assumes the historical reference examples have not been revised.
+After deploying a validated commit, run `node scripts/smokePublicApi.js` from the repository to check the public REST examples and schemas, Swagger assets, validation and all eight read-only MCP tools. This script never refreshes production cache. It assumes the historical reference examples have not been revised.
 
 Run `npm ci` and `npm test` for scheduling, tariff validity, TE/TUSD, historical flags and local HTTP integration tests, including the advanced tariff filters, unit separation, pagination, CSV validation and cache availability (no upstream access required).
 

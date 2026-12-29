@@ -19,6 +19,7 @@ import {parseMonthlyConsumptionQuery} from '../services/monthlyConsumptionModel.
 import {parseDetailedResidentialQuery} from '../services/detailedResidentialModel.js';
 import {parseIdentifier} from '../services/distributorIdentity.js';
 import {parseEnergySavings} from '../services/energySavingsModel.js';
+import {parseEquipmentProfile} from '../services/equipmentProfileModel.js';
 const jsonUrl=new URL('../docs/openapi.json',import.meta.url);
 const spec=JSON.parse(await readFile(jsonUrl,'utf8'));
 const today='2026-12-28';
@@ -45,8 +46,8 @@ test('OpenAPI v3 validates; response and request examples match their schemas',a
    const validate=ajv.compile(convert(schema));assert.ok(validate(example),label+': '+JSON.stringify(validate.errors));
  };
  const operations=Object.values(api.paths).flatMap(p=>Object.values(p));
- assert.equal(operations.length,26);
- assert.equal(new Set(operations.map(o=>o.operationId)).size,26);
+ assert.equal(operations.length,27);
+ assert.equal(new Set(operations.map(o=>o.operationId)).size,27);
  for(const op of operations){
    for(const p of op.parameters??[])verify(p.schema,p.example,op.operationId+' '+p.name);
    for(const media of Object.values(op.requestBody?.content??{}))verify(media.schema,media.example,op.operationId+' request');
@@ -56,7 +57,7 @@ test('OpenAPI v3 validates; response and request examples match their schemas',a
  assert.deepEqual(api.servers,[{url:'/',description:'Same origin / Mesma origem'}]);
  assert.equal(Object.hasOwn(api.paths,'/carregar-cache'),false);
  assert.equal(Object.hasOwn(api.paths,'/mcp'),false);
- assert.deepEqual(Object.keys(api.paths).filter(p=>api.paths[p].post).sort(),['/distribuidoras/projecao','/tarifas/lote','/tarifas/simulacao/economia','/tarifas/simulacao/retorno']);
+ assert.deepEqual(Object.keys(api.paths).filter(p=>api.paths[p].post).sort(),['/distribuidoras/projecao','/tarifas/consumo/equipamentos','/tarifas/lote','/tarifas/simulacao/economia','/tarifas/simulacao/retorno']);
 });
 test('documented query and batch examples pass the real REST parsers without network',()=>{
  const pairs=[
@@ -65,6 +66,7 @@ test('documented query and batch examples pass the real REST parsers without net
  ];
  for(const [p,parser] of pairs)assert.doesNotThrow(()=>parser(queryExamples(spec.paths[p].get),today),p);
  for(const [path,required] of [['/tarifas/simulacao/economia',false],['/tarifas/simulacao/retorno',true]])assert.doesNotThrow(()=>parseEnergySavings(spec.paths[path].post.requestBody.content['application/json'].example,today,required));
+ assert.doesNotThrow(()=>parseEquipmentProfile(spec.paths['/tarifas/consumo/equipamentos'].post.requestBody.content['application/json'].example,today));
  assert.equal(parseTariffBatch(spec.paths['/tarifas/lote'].post.requestBody.content['application/json'].example,today).length,2);
 });
 test('UI request interceptor allows all documented operations, blocks maintenance and cross-origin URLs',async()=>{

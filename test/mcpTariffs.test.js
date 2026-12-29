@@ -26,7 +26,7 @@ async function start(deps){
   await new Promise(r=>server.once('listening',r));
   return {url:'http://127.0.0.1:'+server.address().port+'/mcp',close:async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }
-test('real MCP SDK handshake, discovery, all seven read-only tools and strict schemas',async()=>{
+test('real MCP SDK handshake, discovery, all eight read-only tools and strict schemas',async()=>{
   let h=history,s=advanced;
   const server=await start({getAdvanced:()=>s,getHistory:()=>h});
   const client=new Client({name:'test-client',version:'1.0.0'});
@@ -40,7 +40,7 @@ test('real MCP SDK handshake, discovery, all seven read-only tools and strict sc
     await client.connect(new StreamableHTTPClientTransport(new URL(server.url)));
     assert.deepEqual(client.getServerVersion(),{name:'tarifas-energia-api',version:metadata.version});
     const {tools}=await client.listTools();
-    assert.deepEqual(tools.map(t=>t.name).sort(),['batch_tariff_lookup','compare_distributors','get_historical_tariffs','get_tariff_evolution','search_current_tariffs','simulate_energy_savings','simulate_white_tariff']);
+    assert.deepEqual(tools.map(t=>t.name).sort(),['batch_tariff_lookup','compare_distributors','estimate_equipment_profile','get_historical_tariffs','get_tariff_evolution','search_current_tariffs','simulate_energy_savings','simulate_white_tariff']);
     for(const t of tools){assert.equal(t.annotations.readOnlyHint,true);assert.equal(t.annotations.destructiveHint,false);assert.equal(t.inputSchema.additionalProperties,false);}
     assert.equal((await read('search_current_tariffs',{uf:'DF',limite:1})).dados[0].cnpj,a);
     assert.equal((await read('get_historical_tariffs',{cnpj:a,...common})).dados[0].te,0.39062);
@@ -53,6 +53,9 @@ test('real MCP SDK handshake, discovery, all seven read-only tools and strict sc
     const savings={cnpj:a,data:common.data,dias:30,bandeira_aplicavel:false,atual:{potencia_w:'1500',horas_por_dia:'6'},proposto:{potencia_w:'900',horas_por_dia:'6'},investimento_reais:'600'};
     const saving=await read('simulate_energy_savings',savings);assert.equal(saving.dados.economia_mensal,80.28);assert.equal(saving.dados.retorno.meses,7.47);
     assert.equal((await invoke('simulate_energy_savings',{...savings,atual:{...savings.atual,unexpected:1}})).isError,true);
+    const profile={cnpj:a,data:common.data,bandeira_aplicavel:false,equipamentos:[{id:'ar',nome:'AC',quantidade:2,potencia_w:'900',horas_por_dia:'4',dias:30}]};
+    const prof=await read('estimate_equipment_profile',profile);assert.equal(prof.dados.consumo_mensal_kwh,216);assert.equal(prof.dados.custo_mensal,160.57);assert.equal(prof.dados.maior_consumidor_id,'ar');
+    assert.equal((await invoke('estimate_equipment_profile',{...profile,equipamentos:[profile.equipamentos[0],profile.equipamentos[0]]})).isError,true);
     const batch=await read('batch_tariff_lookup',{consultas:[{id:'a',cnpj:a,...common},{id:'missing',cnpj:'00000000000000',...common}]});
     assert.equal(batch.lote_completo,false);assert.equal(batch.dados[1].te_tusd,null);
     for(const [name,args] of [['search_current_tariffs',{limite:21}],['search_current_tariffs',{unexpected:true}],['get_historical_tariffs',{cnpj:a,data:'2025-02-30'}],['simulate_white_tariff',{cnpj:a}],['batch_tariff_lookup',{consultas:Array.from({length:21},(_,i)=>({id:String(i),cnpj:a,...common}))}],['compare_distributors',{cnpjs:[a,a],...common}],['refresh_cache',{}]]){

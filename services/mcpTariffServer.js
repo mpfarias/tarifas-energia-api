@@ -12,6 +12,7 @@ import {saoPauloDate} from './tariffModel.js';
 import flags,{announcedFlags} from '../data/bandeiras.js';
 import {parseEnergySavings,simulateEnergySavings} from './energySavingsModel.js';
 
+import {parseEquipmentProfile,estimateEquipmentProfile,equipmentProfileId} from './equipmentProfileModel.js';
 const text=z.string().min(1).max(120);
 const cnpj=z.string().regex(/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/).describe('Exact distributor CNPJ; preserve leading zeros.');
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Non-future validity date, YYYY-MM-DD, Brasília.');
@@ -65,5 +66,8 @@ export function createTariffMcpServer({getAdvanced=getAdvancedSnapshot,getHistor
   register('simulate_energy_savings','Compare two equipment usage scenarios with one B1 tariff, optional simple payback, and explicit flag inclusion. Annual estimate repeats the period 12 times; not a bill or forecast.',
     {cnpj,data:date,dias:z.number().int().min(1).max(31),bandeira_aplicavel:z.boolean(),atual:scenario,proposto:scenario,investimento_reais:z.string().regex(/^\d{1,8}(?:\.\d{1,2})?$/).optional()},
     (args,t)=>parseEnergySavings(args,t),(s,o,t)=>{const {history,announcements}=getFlags();return simulateEnergySavings(s,o,SOURCE,history,announcements,t);},getHistory);
+  register('estimate_equipment_profile','Rank 1–50 equipment groups by estimated monthly consumption with one conventional B1 tariff; annual projection assumes 12 identical months. Optional flag inclusion; not a final bill or forecast. Use non-sensitive IDs and names.',
+    {cnpj,data:date,bandeira_aplicavel:z.boolean(),equipamentos:z.array(z.strictObject({...scenario.shape,id:z.string().regex(equipmentProfileId),nome:z.string().min(1).max(80),quantidade:z.number().int().min(1).max(1000),dias:z.number().int().min(1).max(31)})).min(1).max(50)},
+    (args,t)=>parseEquipmentProfile(args,t),(s,o,t)=>{const {history,announcements}=getFlags();return estimateEquipmentProfile(s,o,SOURCE,history,announcements,t);},getHistory);
   return server;
 }

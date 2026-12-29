@@ -5956,6 +5956,641 @@
           }
         }
       }
+    },
+    "/tarifas/consumo/equipamentos": {
+      "post": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Perfil de consumo por equipamentos / Multi-equipment energy profile",
+        "description": "Simula 1–50 grupos com tarifa B1 convencional na mesma data; ranking decrescente, empates na ordem de entrada, custos nulos se dados insuficientes. Projeção anual repete 12 meses idênticos. Não é fatura. / Simulate 1–50 groups with the same B1 tariff, rank descending with input-order ties, null costs when incomplete. Annual projection repeats 12 months. Not a bill.",
+        "operationId": "estimateEquipmentProfile",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "estimativa_completa": {
+                      "type": "boolean"
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "cnpj": {
+                          "type": "string",
+                          "pattern": "^\\d{14}$"
+                        },
+                        "data": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "bandeira_aplicavel": {
+                          "type": "boolean"
+                        },
+                        "situacao_tarifa": {
+                          "type": "string",
+                          "enum": [
+                            "encontrado",
+                            "cnpj_sem_registros",
+                            "sem_vigencia_na_data",
+                            "sem_correspondencia_aos_filtros",
+                            "multiplos_registros",
+                            "registro_invalido"
+                          ]
+                        },
+                        "registros_tarifa": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "tarifa": {
+                          "type": "object",
+                          "properties": {
+                            "distribuidora": {
+                              "type": "string"
+                            },
+                            "cnpj": {
+                              "type": "string",
+                              "pattern": "^\\d{14}$"
+                            },
+                            "classe": {
+                              "type": "string",
+                              "enum": [
+                                "Residencial"
+                              ]
+                            },
+                            "subclasse": {
+                              "type": "string",
+                              "enum": [
+                                "Residencial"
+                              ]
+                            },
+                            "subgrupo": {
+                              "type": "string",
+                              "enum": [
+                                "B1"
+                              ]
+                            },
+                            "modalidade": {
+                              "type": "string",
+                              "enum": [
+                                "Convencional"
+                              ]
+                            },
+                            "posto": {
+                              "type": "string",
+                              "enum": [
+                                "Não se aplica"
+                              ]
+                            },
+                            "unidade": {
+                              "type": "string",
+                              "enum": [
+                                "R$/kWh"
+                              ]
+                            },
+                            "te": {
+                              "type": "number",
+                              "description": "Tarifa de Energia na unidade informada."
+                            },
+                            "tusd": {
+                              "type": "number",
+                              "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                            },
+                            "inicio_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "fim_vigencia": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "resolucao": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "distribuidora",
+                            "cnpj",
+                            "classe",
+                            "subclasse",
+                            "subgrupo",
+                            "modalidade",
+                            "posto",
+                            "unidade",
+                            "te",
+                            "tusd",
+                            "inicio_vigencia",
+                            "fim_vigencia",
+                            "resolucao"
+                          ],
+                          "nullable": true
+                        },
+                        "situacao_bandeira": {
+                          "type": "string",
+                          "enum": [
+                            "encontrado",
+                            "sem_registro",
+                            "multiplos_registros",
+                            "registro_invalido",
+                            "nao_incluida"
+                          ]
+                        },
+                        "bandeira": {
+                          "type": "object",
+                          "properties": {
+                            "mes": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                            },
+                            "tipo": {
+                              "type": "string",
+                              "enum": [
+                                "verde",
+                                "amarela",
+                                "vermelha",
+                                "escassez_hidrica"
+                              ]
+                            },
+                            "valor_adicional_kwh": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "patamar": {
+                              "type": "integer",
+                              "enum": [
+                                1,
+                                2
+                              ]
+                            }
+                          },
+                          "required": [
+                            "mes",
+                            "tipo",
+                            "valor_adicional_kwh"
+                          ],
+                          "nullable": true,
+                          "additionalProperties": false
+                        },
+                        "tarifa_total_kwh": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "quantidade_equipamentos": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50000
+                        },
+                        "equipamentos": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 50,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+                              },
+                              "nome": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80,
+                                "description": "Nome sem controles ou espaços nas extremidades / No controls or leading/trailing spaces."
+                              },
+                              "quantidade": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              },
+                              "potencia_w": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100000
+                              },
+                              "horas_por_dia": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 24
+                              },
+                              "dias": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 31
+                              },
+                              "posicao": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                              },
+                              "consumo_mensal_kwh": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "consumo_anual_kwh": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "participacao_percentual": {
+                                "type": "number",
+                                "nullable": true,
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "custo_mensal": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "custo_anual": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "nome",
+                              "quantidade",
+                              "potencia_w",
+                              "horas_por_dia",
+                              "dias",
+                              "posicao",
+                              "consumo_mensal_kwh",
+                              "consumo_anual_kwh",
+                              "participacao_percentual",
+                              "custo_mensal",
+                              "custo_anual"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "consumo_mensal_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "consumo_anual_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 12000000
+                        },
+                        "custo_mensal": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "custo_anual": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "ajuste_arredondamento_mensal": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "ajuste_arredondamento_anual": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "maior_consumidor_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+                          "nullable": true
+                        },
+                        "moeda": {
+                          "type": "string",
+                          "enum": [
+                            "BRL"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cnpj",
+                        "data",
+                        "bandeira_aplicavel",
+                        "situacao_tarifa",
+                        "registros_tarifa",
+                        "tarifa",
+                        "situacao_bandeira",
+                        "bandeira",
+                        "tarifa_total_kwh",
+                        "quantidade_equipamentos",
+                        "equipamentos",
+                        "consumo_mensal_kwh",
+                        "consumo_anual_kwh",
+                        "custo_mensal",
+                        "custo_anual",
+                        "ajuste_arredondamento_mensal",
+                        "ajuste_arredondamento_anual",
+                        "maior_consumidor_id",
+                        "moeda"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "metodologia": {
+                      "type": "string"
+                    },
+                    "fonte": {
+                      "$ref": "#/components/schemas/HistoricalSource"
+                    },
+                    "fonte_bandeira": {
+                      "type": "object",
+                      "properties": {
+                        "competencia": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                        },
+                        "url": {
+                          "type": "string",
+                          "format": "uri",
+                          "nullable": true
+                        },
+                        "origem": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "acionamento_aneel",
+                            "anuncio_aneel",
+                            null
+                          ]
+                        }
+                      },
+                      "required": [
+                        "competencia",
+                        "url",
+                        "origem"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "estimativa_completa",
+                    "dados",
+                    "metodologia",
+                    "fonte",
+                    "fonte_bandeira"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "sucesso": true,
+                  "estimativa_completa": true,
+                  "dados": {
+                    "cnpj": "07522669000192",
+                    "data": "2025-08-01",
+                    "bandeira_aplicavel": true,
+                    "situacao_tarifa": "encontrado",
+                    "registros_tarifa": 1,
+                    "tarifa": {
+                      "distribuidora": "Neoenergia Brasília",
+                      "cnpj": "07522669000192",
+                      "classe": "Residencial",
+                      "subclasse": "Residencial",
+                      "subgrupo": "B1",
+                      "modalidade": "Convencional",
+                      "posto": "Não se aplica",
+                      "unidade": "R$/kWh",
+                      "te": 0.39062,
+                      "tusd": 0.35274,
+                      "inicio_vigencia": "2024-10-22",
+                      "fim_vigencia": "2025-10-21",
+                      "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                    },
+                    "situacao_bandeira": "encontrado",
+                    "bandeira": {
+                      "mes": "2025-08",
+                      "tipo": "vermelha",
+                      "valor_adicional_kwh": 0.07877,
+                      "patamar": 2
+                    },
+                    "tarifa_total_kwh": 0.82213,
+                    "quantidade_equipamentos": 3,
+                    "equipamentos": [
+                      {
+                        "id": "ar",
+                        "nome": "Ar-condicionado",
+                        "quantidade": 2,
+                        "potencia_w": 900,
+                        "horas_por_dia": 4,
+                        "dias": 30,
+                        "posicao": 1,
+                        "consumo_mensal_kwh": 216,
+                        "consumo_anual_kwh": 2592,
+                        "participacao_percentual": 72.36,
+                        "custo_mensal": 177.58,
+                        "custo_anual": 2130.96
+                      },
+                      {
+                        "id": "chuveiro",
+                        "nome": "Chuveiro",
+                        "quantidade": 1,
+                        "potencia_w": 5500,
+                        "horas_por_dia": 0.5,
+                        "dias": 30,
+                        "posicao": 2,
+                        "consumo_mensal_kwh": 82.5,
+                        "consumo_anual_kwh": 990,
+                        "participacao_percentual": 27.64,
+                        "custo_mensal": 67.83,
+                        "custo_anual": 813.91
+                      }
+                    ],
+                    "consumo_mensal_kwh": 298.5,
+                    "consumo_anual_kwh": 3582,
+                    "custo_mensal": 245.41,
+                    "custo_anual": 2944.87,
+                    "ajuste_arredondamento_mensal": 0,
+                    "ajuste_arredondamento_anual": 0,
+                    "maior_consumidor_id": "ar",
+                    "moeda": "BRL"
+                  },
+                  "metodologia": "B1 residencial convencional: soma quantidade × potência média (W) × horas/dia × dias / 1000 por equipamento. Mesmo CNPJ e data; ranking decrescente de consumo, empates na ordem de entrada. Projeção anual repete 12 períodos mensais idênticos com preço fixo; não é previsão. Custos arredondados independentemente aos centavos; ajuste de arredondamento reconcilia soma dos itens com total. Sem tributos, disponibilidade, iluminação pública ou demais cobranças; não é fatura.",
+                  "fonte": {
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                    "data_coleta": "2026-12-28",
+                    "data_geracao": "2026-12-28",
+                    "vigencia_em": "2025-08-01",
+                    "primeira_vigencia_observada": "2010-02-03",
+                    "ultima_vigencia_observada": "2027-12-11",
+                    "registros_historicos": 90416
+                  },
+                  "fonte_bandeira": {
+                    "competencia": "2025-08",
+                    "url": "https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42",
+                    "origem": "acionamento_aneel"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type não suportado / Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cnpj": {
+                    "type": "string",
+                    "pattern": "^(?:\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+                  },
+                  "data": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "bandeira_aplicavel": {
+                    "type": "boolean",
+                    "description": "true inclui bandeira oficial; false exclui da estimativa / true includes official flag; false excludes it"
+                  },
+                  "equipamentos": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+                        },
+                        "nome": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "description": "Nome sem controles ou espaços nas extremidades / No controls or leading/trailing spaces."
+                        },
+                        "quantidade": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        },
+                        "potencia_w": {
+                          "type": "string",
+                          "pattern": "^\\d{1,6}(?:\\.\\d{1,3})?$",
+                          "description": "0–100000 W"
+                        },
+                        "horas_por_dia": {
+                          "type": "string",
+                          "pattern": "^\\d{1,6}(?:\\.\\d{1,3})?$",
+                          "description": "0–24 h"
+                        },
+                        "dias": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 31
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "nome",
+                        "quantidade",
+                        "potencia_w",
+                        "horas_por_dia",
+                        "dias"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "IDs únicos; total mensal até 1000000 kWh / Unique IDs; monthly total up to 1000000 kWh."
+                  }
+                },
+                "required": [
+                  "cnpj",
+                  "data",
+                  "bandeira_aplicavel",
+                  "equipamentos"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "cnpj": "07522669000192",
+                "data": "2025-08-01",
+                "bandeira_aplicavel": true,
+                "equipamentos": [
+                  {
+                    "id": "chuveiro",
+                    "nome": "Chuveiro",
+                    "quantidade": 1,
+                    "potencia_w": "5500",
+                    "horas_por_dia": "0.5",
+                    "dias": 30
+                  },
+                  {
+                    "id": "ar",
+                    "nome": "Ar-condicionado",
+                    "quantidade": 2,
+                    "potencia_w": "900",
+                    "horas_por_dia": "4",
+                    "dias": 30
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

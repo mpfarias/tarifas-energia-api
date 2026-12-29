@@ -6,7 +6,7 @@ const fixedGet = new Set([
   '/distribuidoras/bandeira/atual', '/distribuidoras/bandeira/historico',
   '/tarifas/filtro', '/tarifas/historico', '/tarifas/evolucao', '/tarifas/comparacao', '/tarifas/simulacao/branca', '/tarifas/consumo/equipamento', '/tarifas/consumo/projecao', '/tarifas/consumo/residencial'
 ]);
-const fixedPost = new Set(['/distribuidoras/projecao','/tarifas/lote','/tarifas/simulacao/economia','/tarifas/simulacao/retorno']);
+const fixedPost = new Set(['/distribuidoras/projecao','/tarifas/lote','/tarifas/simulacao/economia','/tarifas/simulacao/retorno','/tarifas/consumo/equipamentos']);
 const dynamicGet = [
   /^\/distribuidoras\/[A-Za-z0-9-]+$/,
   /^\/distribuidoras\/estado\/[A-Za-z]{2}$/,
