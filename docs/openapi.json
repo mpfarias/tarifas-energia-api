@@ -6591,6 +6591,745 @@
           }
         }
       }
+    },
+    "/tarifas/consumo/medicoes": {
+      "post": {
+        "tags": [
+          "Análises / Analysis"
+        ],
+        "summary": "Análise de consumo medido / Metered energy analysis",
+        "description": "Analisa medições reais em Wh, de 1 a 50 intervalos, por dispositivo e data local, com TE/TUSD B1 convencional e bandeira opcional. Cada intervalo deve estar contido em uma data local; fim exclusivo. Não estima lacunas nem representa fatura. / Analyze 1–50 actual Wh readings by device and local date using conventional B1 TE/TUSD and optional flag. Each half-open interval must fit one local day. No gap inference; not a bill.",
+        "operationId": "analyzeEnergyMeasurements",
+        "responses": {
+          "200": {
+            "description": "Resposta bem-sucedida / Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sucesso": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "estimativa_completa": {
+                      "type": "boolean"
+                    },
+                    "dados": {
+                      "type": "object",
+                      "properties": {
+                        "cnpj": {
+                          "type": "string",
+                          "pattern": "^\\d{14}$"
+                        },
+                        "fuso_horario": {
+                          "type": "string",
+                          "enum": [
+                            "America/Sao_Paulo",
+                            "America/Manaus",
+                            "America/Rio_Branco",
+                            "America/Noronha",
+                            "America/Belem",
+                            "America/Fortaleza",
+                            "America/Recife",
+                            "America/Bahia",
+                            "America/Maceio",
+                            "America/Cuiaba",
+                            "America/Campo_Grande",
+                            "America/Porto_Velho",
+                            "America/Boa_Vista",
+                            "America/Santarem",
+                            "America/Araguaina",
+                            "America/Eirunepe"
+                          ]
+                        },
+                        "bandeira_aplicavel": {
+                          "type": "boolean"
+                        },
+                        "moeda": {
+                          "type": "string",
+                          "enum": [
+                            "BRL"
+                          ]
+                        },
+                        "consumo_wh": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        },
+                        "consumo_kwh": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "custo_estimado": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "medicoes_precificadas": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50
+                        },
+                        "ajuste_arredondamento_medicoes": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "ajuste_arredondamento_dispositivos": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "dispositivos": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 50,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "dispositivo": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+                              },
+                              "medicoes": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "medicoes_precificadas": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "consumo_wh": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              },
+                              "consumo_kwh": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              "participacao_percentual": {
+                                "type": "number",
+                                "nullable": true,
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "custo_estimado": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "ajuste_arredondamento": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "dispositivo",
+                              "medicoes",
+                              "medicoes_precificadas",
+                              "consumo_wh",
+                              "consumo_kwh",
+                              "participacao_percentual",
+                              "custo_estimado",
+                              "ajuste_arredondamento"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "medicoes": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 50,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "dispositivo": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+                              },
+                              "inicio": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "fim": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "data_referencia": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "consumo_wh": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              },
+                              "consumo_kwh": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              "custo_estimado": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "dispositivo",
+                              "inicio",
+                              "fim",
+                              "data_referencia",
+                              "consumo_wh",
+                              "consumo_kwh",
+                              "custo_estimado"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "referencias": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 31,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "cnpj": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              },
+                              "data": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "bandeira_aplicavel": {
+                                "type": "boolean"
+                              },
+                              "situacao_tarifa": {
+                                "type": "string",
+                                "enum": [
+                                  "encontrado",
+                                  "cnpj_sem_registros",
+                                  "sem_vigencia_na_data",
+                                  "sem_correspondencia_aos_filtros",
+                                  "multiplos_registros",
+                                  "registro_invalido"
+                                ]
+                              },
+                              "registros_tarifa": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "tarifa": {
+                                "type": "object",
+                                "properties": {
+                                  "distribuidora": {
+                                    "type": "string"
+                                  },
+                                  "cnpj": {
+                                    "type": "string",
+                                    "pattern": "^\\d{14}$"
+                                  },
+                                  "classe": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Residencial"
+                                    ]
+                                  },
+                                  "subclasse": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Residencial"
+                                    ]
+                                  },
+                                  "subgrupo": {
+                                    "type": "string",
+                                    "enum": [
+                                      "B1"
+                                    ]
+                                  },
+                                  "modalidade": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Convencional"
+                                    ]
+                                  },
+                                  "posto": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Não se aplica"
+                                    ]
+                                  },
+                                  "unidade": {
+                                    "type": "string",
+                                    "enum": [
+                                      "R$/kWh"
+                                    ]
+                                  },
+                                  "te": {
+                                    "type": "number",
+                                    "description": "Tarifa de Energia na unidade informada."
+                                  },
+                                  "tusd": {
+                                    "type": "number",
+                                    "description": "Tarifa de Uso do Sistema de Distribuição na unidade informada."
+                                  },
+                                  "inicio_vigencia": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "fim_vigencia": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "resolucao": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                },
+                                "required": [
+                                  "distribuidora",
+                                  "cnpj",
+                                  "classe",
+                                  "subclasse",
+                                  "subgrupo",
+                                  "modalidade",
+                                  "posto",
+                                  "unidade",
+                                  "te",
+                                  "tusd",
+                                  "inicio_vigencia",
+                                  "fim_vigencia",
+                                  "resolucao"
+                                ],
+                                "nullable": true
+                              },
+                              "situacao_bandeira": {
+                                "type": "string",
+                                "enum": [
+                                  "encontrado",
+                                  "sem_registro",
+                                  "multiplos_registros",
+                                  "registro_invalido",
+                                  "nao_incluida"
+                                ]
+                              },
+                              "bandeira": {
+                                "type": "object",
+                                "properties": {
+                                  "mes": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                                  },
+                                  "tipo": {
+                                    "type": "string",
+                                    "enum": [
+                                      "verde",
+                                      "amarela",
+                                      "vermelha",
+                                      "escassez_hidrica"
+                                    ]
+                                  },
+                                  "valor_adicional_kwh": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "patamar": {
+                                    "type": "integer",
+                                    "enum": [
+                                      1,
+                                      2
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mes",
+                                  "tipo",
+                                  "valor_adicional_kwh"
+                                ],
+                                "nullable": true,
+                                "additionalProperties": false
+                              },
+                              "tarifa_total_kwh": {
+                                "type": "number",
+                                "nullable": true
+                              },
+                              "estimativa_completa": {
+                                "type": "boolean"
+                              },
+                              "fonte": {
+                                "$ref": "#/components/schemas/HistoricalSource"
+                              },
+                              "fonte_bandeira": {
+                                "type": "object",
+                                "properties": {
+                                  "competencia": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "nullable": true
+                                  },
+                                  "origem": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "enum": [
+                                      "acionamento_aneel",
+                                      "anuncio_aneel",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "competencia",
+                                  "url",
+                                  "origem"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "cnpj",
+                              "data",
+                              "bandeira_aplicavel",
+                              "situacao_tarifa",
+                              "registros_tarifa",
+                              "tarifa",
+                              "situacao_bandeira",
+                              "bandeira",
+                              "tarifa_total_kwh",
+                              "estimativa_completa",
+                              "fonte",
+                              "fonte_bandeira"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "cnpj",
+                        "fuso_horario",
+                        "bandeira_aplicavel",
+                        "moeda",
+                        "consumo_wh",
+                        "consumo_kwh",
+                        "custo_estimado",
+                        "medicoes_precificadas",
+                        "ajuste_arredondamento_medicoes",
+                        "ajuste_arredondamento_dispositivos",
+                        "dispositivos",
+                        "medicoes",
+                        "referencias"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "metodologia": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sucesso",
+                    "estimativa_completa",
+                    "dados",
+                    "metodologia"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "sucesso": true,
+                  "estimativa_completa": true,
+                  "dados": {
+                    "cnpj": "07522669000192",
+                    "fuso_horario": "America/Sao_Paulo",
+                    "bandeira_aplicavel": true,
+                    "moeda": "BRL",
+                    "consumo_wh": 9000,
+                    "consumo_kwh": 9,
+                    "custo_estimado": 7.4,
+                    "medicoes_precificadas": 4,
+                    "ajuste_arredondamento_medicoes": 0,
+                    "ajuste_arredondamento_dispositivos": 0,
+                    "dispositivos": [
+                      {
+                        "dispositivo": "ar",
+                        "medicoes": 4,
+                        "medicoes_precificadas": 4,
+                        "consumo_wh": 9000,
+                        "consumo_kwh": 9,
+                        "participacao_percentual": 100,
+                        "custo_estimado": 7.4,
+                        "ajuste_arredondamento": 0
+                      }
+                    ],
+                    "medicoes": [
+                      {
+                        "dispositivo": "ar",
+                        "inicio": "2025-08-01T11:00:00.000Z",
+                        "fim": "2025-08-01T13:00:00.000Z",
+                        "data_referencia": "2025-08-01",
+                        "consumo_wh": 1800,
+                        "consumo_kwh": 1.8,
+                        "custo_estimado": 1.48
+                      },
+                      {
+                        "dispositivo": "ar",
+                        "inicio": "2025-08-01T13:00:00.000Z",
+                        "fim": "2025-08-01T15:00:00.000Z",
+                        "data_referencia": "2025-08-01",
+                        "consumo_wh": 2400,
+                        "consumo_kwh": 2.4,
+                        "custo_estimado": 1.97
+                      },
+                      {
+                        "dispositivo": "ar",
+                        "inicio": "2025-08-01T15:00:00.000Z",
+                        "fim": "2025-08-01T17:00:00.000Z",
+                        "data_referencia": "2025-08-01",
+                        "consumo_wh": 2600,
+                        "consumo_kwh": 2.6,
+                        "custo_estimado": 2.14
+                      },
+                      {
+                        "dispositivo": "ar",
+                        "inicio": "2025-08-01T17:00:00.000Z",
+                        "fim": "2025-08-01T19:00:00.000Z",
+                        "data_referencia": "2025-08-01",
+                        "consumo_wh": 2200,
+                        "consumo_kwh": 2.2,
+                        "custo_estimado": 1.81
+                      }
+                    ],
+                    "referencias": [
+                      {
+                        "cnpj": "07522669000192",
+                        "data": "2025-08-01",
+                        "bandeira_aplicavel": true,
+                        "situacao_tarifa": "encontrado",
+                        "registros_tarifa": 1,
+                        "tarifa": {
+                          "distribuidora": "Neoenergia Brasília",
+                          "cnpj": "07522669000192",
+                          "classe": "Residencial",
+                          "subclasse": "Residencial",
+                          "subgrupo": "B1",
+                          "modalidade": "Convencional",
+                          "posto": "Não se aplica",
+                          "unidade": "R$/kWh",
+                          "te": 0.39062,
+                          "tusd": 0.35274,
+                          "inicio_vigencia": "2024-10-22",
+                          "fim_vigencia": "2025-10-21",
+                          "resolucao": "RESOLUÇÃO HOMOLOGATÓRIA Nº 3.406, DE 18 DE OUTUBRO DE 2024"
+                        },
+                        "situacao_bandeira": "encontrado",
+                        "bandeira": {
+                          "mes": "2025-08",
+                          "tipo": "vermelha",
+                          "valor_adicional_kwh": 0.07877,
+                          "patamar": 2
+                        },
+                        "tarifa_total_kwh": 0.82213,
+                        "estimativa_completa": true,
+                        "fonte": {
+                          "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv",
+                          "data_coleta": "2026-12-28",
+                          "data_geracao": "2026-12-28",
+                          "vigencia_em": "2025-08-01",
+                          "primeira_vigencia_observada": "2010-02-03",
+                          "ultima_vigencia_observada": "2027-12-11",
+                          "registros_historicos": 90416
+                        },
+                        "fonte_bandeira": {
+                          "competencia": "2025-08",
+                          "url": "https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42",
+                          "origem": "acionamento_aneel"
+                        }
+                      }
+                    ]
+                  },
+                  "metodologia": "B1 residencial convencional: consumo medido informado em Wh / 1000; custo = kWh × (TE + TUSD + bandeira quando solicitada). Intervalos [início,fim) de uma única data no fuso declarado; sem rateio, extrapolação, preenchimento de lacunas ou deduplicação entre medidores diferentes. Use medidores independentes, não some medidor geral e submetidores. Custos arredondados aos centavos separadamente; totais monetários nulos se alguma referência necessária não estiver disponível. Sem tributos, disponibilidade, iluminação pública e demais cobranças; não é fatura."
+                }
+              }
+            },
+            "headers": {
+              "X-Tariff-Source": {
+                "description": "Origem do cache quando disponível / Cache source.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Tariff-Data-Date": {
+                "description": "Data da coleta, quando disponível / Snapshot date.",
+                "schema": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou corpo inválido / Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type não suportado / Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados temporariamente indisponíveis / Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos antes de tentar novamente, quando fornecido.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cnpj": {
+                    "type": "string",
+                    "pattern": "^(?:\\d{14}|\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2})$"
+                  },
+                  "bandeira_aplicavel": {
+                    "type": "boolean"
+                  },
+                  "fuso_horario": {
+                    "type": "string",
+                    "enum": [
+                      "America/Sao_Paulo",
+                      "America/Manaus",
+                      "America/Rio_Branco",
+                      "America/Noronha",
+                      "America/Belem",
+                      "America/Fortaleza",
+                      "America/Recife",
+                      "America/Bahia",
+                      "America/Maceio",
+                      "America/Cuiaba",
+                      "America/Campo_Grande",
+                      "America/Porto_Velho",
+                      "America/Boa_Vista",
+                      "America/Santarem",
+                      "America/Araguaina",
+                      "America/Eirunepe"
+                    ],
+                    "default": "America/Sao_Paulo"
+                  },
+                  "medicoes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "dispositivo": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+                        },
+                        "inicio": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "fim": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(\\d{4}-\\d{2}-\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "consumo_wh": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        }
+                      },
+                      "required": [
+                        "dispositivo",
+                        "inicio",
+                        "fim",
+                        "consumo_wh"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "cnpj",
+                  "bandeira_aplicavel",
+                  "medicoes"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "cnpj": "07522669000192",
+                "bandeira_aplicavel": true,
+                "fuso_horario": "America/Sao_Paulo",
+                "medicoes": [
+                  {
+                    "dispositivo": "ar",
+                    "inicio": "2025-08-01T08:00:00-03:00",
+                    "fim": "2025-08-01T10:00:00-03:00",
+                    "consumo_wh": 1800
+                  },
+                  {
+                    "dispositivo": "ar",
+                    "inicio": "2025-08-01T10:00:00-03:00",
+                    "fim": "2025-08-01T12:00:00-03:00",
+                    "consumo_wh": 2400
+                  },
+                  {
+                    "dispositivo": "ar",
+                    "inicio": "2025-08-01T12:00:00-03:00",
+                    "fim": "2025-08-01T14:00:00-03:00",
+                    "consumo_wh": 2600
+                  },
+                  {
+                    "dispositivo": "ar",
+                    "inicio": "2025-08-01T14:00:00-03:00",
+                    "fim": "2025-08-01T16:00:00-03:00",
+                    "consumo_wh": 2200
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
