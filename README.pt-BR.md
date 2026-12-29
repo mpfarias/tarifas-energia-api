@@ -41,13 +41,13 @@ Esta versão acrescenta três operações REST de leitura, preservando os contra
 
 Exemplos históricos de Neoenergia Brasília (01/01/2025 para equipamento e projeção; 01/08/2025 para estimativa detalhada, com bandeira vermelha patamar 2 e aplicabilidade confirmada). Os links consultam a API pública. Os valores podem mudar se a fonte histórica for revisada.
 
-As 24 operações REST documentadas e as seis ferramentas MCP existentes continuam cobertas pelos testes de regressão. As estimativas não representam a fatura final; não incluem impostos ou outros encargos. Consulte o [histórico de versões](https://github.com/mpfarias/tarifas-energia-api/releases).
+As 26 operações REST documentadas e as sete ferramentas MCP continuam cobertas pelos testes de regressão. As estimativas não representam a fatura final; não incluem impostos ou outros encargos. Consulte o [histórico de versões](https://github.com/mpfarias/tarifas-energia-api/releases).
 
 ## Documentação interativa Swagger / OpenAPI
 
 [**Abrir Swagger UI — testar endpoints**](https://tarifas-energia-api.onrender.com/docs) · [Especificação OpenAPI 3.0.3 (JSON)](https://tarifas-energia-api.onrender.com/openapi.json)
 
-A documentação reúne 24 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
+A documentação reúne 26 operações REST. Abra uma operação, clique em `Try it out`, preencha os parâmetros (ou o corpo JSON) e clique em `Execute`. A interface mostra o comando cURL, o código HTTP, os cabeçalhos e a resposta real. Os exemplos fixos, capturados em 28/12/2026, são ilustrativos; os dados retornados ao executar dependem da fonte e da vigência. As listas extensas dos exemplos foram abreviadas.
 
 A interface é hospedada na própria API, sem CDN ou validador externo, e permite apenas as consultas GET documentadas e os POSTs de estimativa de custo e consulta em lote, que não gravam estado. A rota de manutenção `/carregar-cache` não integra o Swagger; MCP continua documentado na seção [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp). Para usar localmente, execute `npm ci` e `npm start` e abra `http://localhost:3000/docs`.
 
@@ -68,6 +68,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 
 | O que você quer fazer? | Guia e exemplos | Testar |
 |---|---|---|
+| [Simular economia e retorno](#economia-energética-e-retorno-do-investimento) | Comparar dois cenários e investimento incremental | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
 | [Calcular consumo de equipamento](#calculadora-de-consumo-por-equipamento) | Potência, horas, dias e TE/TUSD B1 | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/equipamento?cnpj=07522669000192&data=2025-01-01&potencia_w=1200&horas_por_dia=8&dias=30) |
 | [Projetar consumo mensal](#projeção-de-consumo-mensal) | Consumo observado, dias restantes e custo estimado | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/projecao?cnpj=07522669000192&data=2025-01-01&inicio_ciclo=2025-01-01&fim_ciclo=2025-01-31&fim_observacao=2025-01-10&consumo_kwh=100) |
 | [Estimar tarifa residencial detalhada](#estimativa-tarifária-residencial-detalhada) | TE, TUSD e bandeira por competência | [JSON](https://tarifas-energia-api.onrender.com/tarifas/consumo/residencial?cnpj=07522669000192&data=2025-08-01&consumo_kwh=300&bandeira_aplicavel=true) |
@@ -79,7 +80,7 @@ curl 'https://tarifas-energia-api.onrender.com/tarifas/filtro?uf=DF&subgrupo=B1&
 | [Comparar distribuidoras](#comparação-tarifária-entre-distribuidoras) | Mesma data, categoria e unidade | [JSON](https://tarifas-energia-api.onrender.com/tarifas/comparacao?cnpjs=07522669000192%2C02341470000144&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&modalidade=Convencional&posto=N%C3%A3o+se+aplica&unidade=R%24%2FkWh) |
 | [Simular tarifa branca](#simulação-de-tarifa-branca) | Consumo por posto tarifário | [JSON](https://tarifas-energia-api.onrender.com/tarifas/simulacao/branca?cnpj=07522669000192&data=2025-01-01&classe=Residencial&subclasse=Residencial&subgrupo=B1&ponta_kwh=30&intermediario_kwh=30&fora_ponta_kwh=240) |
 | [Integrar dispositivos IoT](#integração-iot-e-consulta-tarifária-em-lote) | Até 20 consultas exatas por lote | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
-| [Integrar agentes de IA](#integração-com-ia-via-model-context-protocol-mcp) | Seis ferramentas MCP somente leitura | [SDK / MCP](#conexão-pelo-sdk-oficial-nodejs) |
+| [Integrar agentes de IA](#integração-com-ia-via-model-context-protocol-mcp) | Sete ferramentas MCP somente leitura | [SDK / MCP](#conexão-pelo-sdk-oficial-nodejs) |
 | [Estimar custos](#estimativa-de-custo-de-energia) | Projeção residencial com bandeira vigente | [Swagger](https://tarifas-energia-api.onrender.com/docs) |
 | [Consultar bandeiras](#bandeiras-tarifárias) | Histórico mensal e bandeira atual | [JSON](https://tarifas-energia-api.onrender.com/distribuidoras/bandeira/atual) |
 
@@ -98,6 +99,7 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 <details>
 <summary><strong>Expandir lista completa de funcionalidades</strong></summary>
 
+- Simulador de economia energética e retorno simples para troca de equipamentos ou mudança de hábitos, com bandeira oficial opcional.
 - Calculadora de consumo e custo tarifário de equipamentos a partir de potência e uso informados.
 - Projeção de consumo do ciclo de faturamento com média diária observada e custo TE/TUSD de referência.
 - Estimativa residencial histórica discriminada: TE, TUSD e bandeira oficial, com confirmação de aplicabilidade.
@@ -144,13 +146,15 @@ O projeto foi desenvolvido para facilitar a integração desses dados e apoiar a
 | GET | `/` | Resposta inicial da API |
 | GET | `/docs` | Documentação interativa Swagger UI |
 | GET | `/openapi.json` | Especificação OpenAPI em JSON |
-| POST | `/mcp` | MCP Streamable HTTP somente leitura: seis ferramentas tarifárias |
+| POST | `/mcp` | MCP Streamable HTTP somente leitura: sete ferramentas tarifárias |
 | GET | `/identificadores/distribuidoras?identificador=VALUE` | Identifica distribuidoras por CNPJ, nomes oficiais e slugs legados |
 | GET | `/municipios/:codigoIbge/distribuidoras` | Consulta distribuidoras observadas pelo código IBGE de sete dígitos |
 | POST | `/tarifas/lote` | Lote de leitura com 1–20 consultas tarifárias exatas para dispositivos e aplicações |
 | GET | `/tarifas/consumo/equipamento` | Estima kWh e custo TE/TUSD B1 de um equipamento |
 | GET | `/tarifas/consumo/projecao` | Projeta kWh e custo TE/TUSD B1 do ciclo |
 | GET | `/tarifas/consumo/residencial` | Estima TE, TUSD, bandeira e total em data de referência |
+| POST | `/tarifas/simulacao/economia` | Compara economia mensal/anual na tarifa oficial de referência |
+| POST | `/tarifas/simulacao/retorno` | Inclui investimento incremental e retorno simples |
 | GET | `/tarifas/simulacao/branca` | Simula TE/TUSD branca versus convencional com kWh explícito por posto |
 | GET | `/tarifas/comparacao` | Compara TE/TUSD oficiais de 2–10 distribuidoras na mesma data e categoria |
 | GET | `/tarifas/evolucao` | Evolução tarifária cronológica em intervalo de datas inclusivo |
@@ -667,6 +671,32 @@ Exemplo de resposta da captura oficial de 28 de dezembro de 2026 (as datas da fo
 - **HTTP 503:** cache histórico indisponível ou com mais de sete dias corridos; `Retry-After: 60`. Utiliza o mesmo [conjunto oficial de tarifas de aplicação da ANEEL](https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica), atualização diária, captura de inicialização, metadados de fonte e cabeçalhos de proveniência do endpoint histórico. Não realiza download por requisição.
 - **Limitações:** comparação informativa apenas dos componentes homologados, não um ranking, conta final, impostos, bandeiras, subsídios, consumo real ou recomendação de troca de distribuidora. Não presume elegibilidade ou cobertura territorial. Categorias e unidades diferentes não podem ser misturadas em uma solicitação. Os endpoints existentes permanecem inalterados.
 
+## Economia energética e retorno do investimento
+
+Compare a troca de equipamentos ou hábitos usando a mesma tarifa oficial B1 residencial convencional (mesmo CNPJ e data). Use POST `/tarifas/simulacao/economia` para economia ou POST `/tarifas/simulacao/retorno` com custo incremental de compra/instalação. Operações somente leitura. A ferramenta MCP `simulate_energy_savings` aceita o mesmo corpo, com investimento opcional.
+
+| Entrada | Regra |
+|---|---|
+| `cnpj`, `data` | CNPJ exato da distribuidora e data não futura no formato YYYY-MM-DD |
+| `dias` | Inteiro JSON de 1–31 dias; período mensal de uso para ambos os cenários |
+| `atual`, `proposto` | Cada objeto contém apenas `potencia_w` (0–100000 W) e `horas_por_dia` (0–24), strings decimais com até 3 casas |
+| `bandeira_aplicavel` | Booleano JSON: true inclui a bandeira oficial quando aplicável; false exclui da estimativa, não determina elegibilidade |
+| `investimento_reais` | Obrigatório apenas em retorno (0–10000000 reais, string decimal com até duas casas) |
+
+Exemplo: equipamento de 1.500 W versus 900 W, seis horas ao dia durante 30 dias, investimento incremental de R$ 600. Para consultar apenas economia, altere o endpoint para `economia` e retire `investimento_reais`.
+
+```bash
+curl -X POST 'https://tarifas-energia-api.onrender.com/tarifas/simulacao/retorno' \
+  -H 'Content-Type: application/json' \
+  -d '{"cnpj":"07522669000192","data":"2025-08-01","dias":30,"bandeira_aplicavel":true,"atual":{"potencia_w":"1500","horas_por_dia":"6"},"proposto":{"potencia_w":"900","horas_por_dia":"6"},"investimento_reais":"600"}'
+```
+
+Referência histórica: Neoenergia Brasília, 01/08/2025 ([REH ANEEL 3.406/2024, tabela 2](https://www2.aneel.gov.br/cedoc/reh20243406ti.pdf) e [bandeiras oficiais](https://dadosabertos.aneel.gov.br/dataset/bandeiras-tarifarias/resource/0591b8f6-fe54-437b-b72b-1aa2efd46e42)), TE 0,39062 + TUSD 0,35274 + vermelha patamar 2 de 0,07877 = R$ 0,82213/kWh. Atual: 270 kWh, R$ 221,98; proposto: 162 kWh, R$ 133,19. Economia: 108 kWh (40%), R$ 88,79/mês e R$ 1.065,48/ano; retorno simples 6,76 meses.
+
+Energia = watts × horas/dia × dias / 1000. Economia com sinal (atual menos proposto); o ano repete 12 períodos mensais idênticos ao preço fixo de referência, sem previsão. Retorno = investimento incremental / economia mensal não arredondada; se economia não positiva, retorno nulo. Percentual nulo se consumo atual zero ou razão fora da precisão numérica segura; retorno fora da precisão informa `fora_limite_numerico`. Valores monetários arredondados independentemente aos centavos (meios afastados de zero); o anual pode diferir de 12 × mensal exibido. Se tarifa ou bandeira solicitada ausente, inválida (incluindo componentes negativos) ou ambígua, valores monetários nulos, consumo físico disponível. Cache ausente/expirado: HTTP 503; entrada inválida: 400; tipo de conteúdo errado: 415. A resposta traz dados de fonte, tarifa, bandeira e sua origem, cenários, economia e retorno opcional. Sem tributos, custo de disponibilidade, iluminação pública, descontos, financiamento, manutenção, depreciação ou demais cobranças. Não representa fatura final nem garantia de investimento.
+
+Integrações: IoT e casas inteligentes, comparadores de equipamentos, painéis energéticos e assistentes de IA. [JSON completo e esquemas no Swagger](https://tarifas-energia-api.onrender.com/docs).
+
 ## Calculadora de consumo por equipamento
 
 `GET /tarifas/consumo/equipamento` estima o consumo de um equipamento a partir da potência ativa média e do uso informados, e calcula somente o custo regulado TE + TUSD em uma data de referência. Utiliza CNPJ exato e tarifa B1 residencial convencional (classe/subclasse Residencial, posto Não se aplica, R$/kWh), do cache histórico de tarifas oficiais.
@@ -1086,6 +1116,7 @@ O servidor MCP público, somente para leitura, está disponível em **`https://t
 | `get_tariff_evolution` | `cnpj`, `data_inicio`, `data_fim`, seis dimensões; paginação opcional | GET `/tarifas/evolucao` |
 | `compare_distributors` | `cnpjs` (array de 2–10 CNPJs distintos como strings), `data`, seis dimensões | GET `/tarifas/comparacao` |
 | `simulate_white_tariff` | `cnpj`, `data`, `classe`, `subclasse`, `subgrupo` (B1/B2/B3), `ponta_kwh`, `intermediario_kwh`, `fora_ponta_kwh` | GET `/tarifas/simulacao/branca` |
+| `simulate_energy_savings` | `cnpj`, `data`, `dias`, `bandeira_aplicavel`, `atual`, `proposto`; `investimento_reais` opcional | POST `/tarifas/simulacao/economia` ou `/tarifas/simulacao/retorno` |
 | `batch_tariff_lookup` | `consultas` (array de 1–20 objetos, cada um contendo `id` exclusivo, `cnpj`, `data` e seis dimensões) | POST `/tarifas/lote` |
 
 As seis dimensões são `classe`, `subclasse`, `subgrupo`, `modalidade`, `posto`, `unidade` (R$/kWh ou R$/kW). Datas no formato YYYY-MM-DD, não futuras no horário de Brasília. CNPJs são strings, preservando zeros à esquerda. A paginação utiliza inteiros `pagina` (1–10000, padrão 1) e `limite` (1–20, padrão 20). O consumo da tarifa branca utiliza strings decimais, como no exemplo REST, e não números de ponto flutuante em JSON. Consulte as seções REST correspondentes para regras de categoria, intervalos de datas e consumo.
@@ -1135,7 +1166,7 @@ curl -X POST 'https://tarifas-energia-api.onrender.com/mcp' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"example","version":"1.0.0"}}}'
 ```
 
-O SDK gerencia a inicialização, notificação de inicialização concluída e descoberta das ferramentas. Cada requisição contém uma única mensagem JSON-RPC (sem lotes no transporte); use `batch_tariff_lookup` para várias consultas tarifárias. Requisições subsequentes utilizam o cabeçalho `MCP-Protocol-Version` negociado. Respostas JSON sem estado de sessão; não há IDs de sessão, stream de eventos GET, acesso entre origens via navegador nem gestão de sessões por DELETE. Origin não autorizado é rejeitado (403); somente POST é aceito (405). Limite JSON de 32 KiB, sem corpos compactados (415), máximo de oito requisições simultâneas por instância (429 com Retry-After) e limite de 128 KiB para os dados serializados de cada ferramenta (restrinja filtros ou páginas se excedido). Os argumentos são estritamente validados; todas as seis ferramentas são anotadas como somente leitura. Sem URLs arbitrárias, comandos, operações de escrita, controle de dispositivos ou mutação do cache. A compatibilidade com cada aplicativo de IA depende do suporte a transporte e versões de protocolo MCP.
+O SDK gerencia a inicialização, notificação de inicialização concluída e descoberta das ferramentas. Cada requisição contém uma única mensagem JSON-RPC (sem lotes no transporte); use `batch_tariff_lookup` para várias consultas tarifárias. Requisições subsequentes utilizam o cabeçalho `MCP-Protocol-Version` negociado. Respostas JSON sem estado de sessão; não há IDs de sessão, stream de eventos GET, acesso entre origens via navegador nem gestão de sessões por DELETE. Origin não autorizado é rejeitado (403); somente POST é aceito (405). Limite JSON de 32 KiB, sem corpos compactados (415), máximo de oito requisições simultâneas por instância (429 com Retry-After) e limite de 128 KiB para os dados serializados de cada ferramenta (restrinja filtros ou páginas se excedido). Os argumentos são estritamente validados; todas as sete ferramentas são anotadas como somente leitura. Sem URLs arbitrárias, comandos, operações de escrita, controle de dispositivos ou mutação do cache. A compatibilidade com cada aplicativo de IA depende do suporte a transporte e versões de protocolo MCP.
 
 ## Bandeiras tarifárias
 
@@ -1237,7 +1268,7 @@ O anúncio da ANEEL de [23 de dezembro de 2026](https://www.gov.br/aneel/pt-br/a
 
 ## Testes
 
-Após implantar um commit validado, execute `node scripts/smokePublicApi.js` no repositório para verificar exemplos e esquemas REST públicos, recursos do Swagger, validação e as seis ferramentas MCP de leitura. O script não atualiza o cache de produção. Pressupõe que os exemplos históricos de referência não tenham sido revisados.
+Após implantar um commit validado, execute `node scripts/smokePublicApi.js` no repositório para verificar exemplos e esquemas REST públicos, recursos do Swagger, validação e as sete ferramentas MCP de leitura. O script não atualiza o cache de produção. Pressupõe que os exemplos históricos de referência não tenham sido revisados.
 
 Execute `npm ci` e `npm test` para testar agendamento, vigência tarifária, TE/TUSD, histórico de bandeiras e integração HTTP local, incluindo filtros tarifários avançados, separação de unidades, paginação, validação do CSV e disponibilidade do cache (não é necessário acesso às fontes externas).
 
