@@ -24,6 +24,17 @@ for(const [path,opts,status,label] of [
  const r=await get(path,opts);assert.equal(r.status,status,label);assert.match(r.headers.get('content-type'),/application\/json/);const e=await r.json();assert.equal(e.sucesso,false);assert.equal(typeof e.erro,'string');if(status===405)assert.match(r.headers.get('allow'),/POST/);ok('HTTP JSON '+label);
 }
 const option=await get('/tarifas/consumo/medicoes',{method:'OPTIONS'});assert.equal(option.status,204);assert.match(option.headers.get('allow'),/POST/);ok('HTTP OPTIONS Allow');
+// Non-destructive production checks; exhaustion/slow clients are tested locally only.
+const publicHeaders=await get('/distribuidoras/status',{headers:{Origin:'https://integration.example'}});
+assert.equal(publicHeaders.status,200);assert.equal(publicHeaders.headers.get('access-control-allow-origin'),'*');
+assert.equal(publicHeaders.headers.get('access-control-allow-credentials'),null);
+assert.equal(publicHeaders.headers.get('x-powered-by'),null);
+assert.equal(publicHeaders.headers.get('x-content-type-options'),'nosniff');assert.equal(publicHeaders.headers.get('x-frame-options'),'DENY');await publicHeaders.text();ok('REST public CORS and defensive headers');
+const preflight=await get('/tarifas/consumo/medicoes',{method:'OPTIONS',headers:{Origin:'https://integration.example','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}});
+assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),'*');
+assert.match(preflight.headers.get('access-control-allow-methods'),/POST/);assert.equal(preflight.headers.get('access-control-allow-headers'),'Content-Type');ok('REST CORS preflight');
+const foreignMcp=await get('/mcp',{method:'POST',headers:{Origin:'https://integration.example','Content-Type':'application/json'},body:'{}'});
+assert.equal(foreignMcp.status,403);assert.equal(foreignMcp.headers.get('access-control-allow-origin'),null);assert.equal((await foreignMcp.json()).jsonrpc,'2.0');ok('MCP cross-origin isolation');
 const api=await SwaggerParser.validate(structuredClone(spec));
 const ajv=new Ajv({strict:false});addFormats(ajv);
 const convert=s=>JSON.parse(JSON.stringify(s),(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){if(v.exclusiveMinimum===true){v.exclusiveMinimum=v.minimum;delete v.minimum;}else if(v.exclusiveMinimum===false)delete v.exclusiveMinimum;}return v;});
