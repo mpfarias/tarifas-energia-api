@@ -19,7 +19,11 @@ export function enforceHttpContract(req,res,next){
   if(!methods.size)return jsonError(res,404,'Rota não encontrada.');
   if(methods.has('GET'))methods.add('HEAD');
   methods.add('OPTIONS');
-  if(req.method==='OPTIONS')return res.set('Allow',[...methods].join(', ')).status(204).end();
+  if(req.method==='OPTIONS'){
+    const allow=[...methods].join(', ');
+    if(res.get('Access-Control-Allow-Origin'))res.set({'Access-Control-Allow-Methods':allow,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});
+    return res.set('Allow',allow).status(204).end();
+  }
   if(!methods.has(req.method))return jsonError(res.set('Allow',[...methods].join(', ')),405,'Método HTTP não permitido para esta rota.');
   next();
 }

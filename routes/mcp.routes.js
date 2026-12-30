@@ -1,13 +1,15 @@
 import express from 'express';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {createTariffMcpServer} from '../services/mcpTariffServer.js';
+import {createRequestBudget,MCP_BUDGET} from '../middleware/requestSecurity.js';
 
 // Public read-only data; no credentials, session storage or cross-origin browser access.
 const allowedOrigin='https://tarifas-energia-api.onrender.com';
 const fail=(res,status,message,code=-32000)=>res.status(status).json({jsonrpc:'2.0',id:null,error:{code,message}});
 
-export function createMcpRouter(dependencies={}){
+export function createMcpRouter(dependencies={},budget=MCP_BUDGET){
   const router=express.Router();
+  const acquire=createRequestBudget(budget);
   let active=0;
   router.use((req,res,next)=>{
     res.set('Cache-Control','no-store');
@@ -16,6 +18,7 @@ export function createMcpRouter(dependencies={}){
     if(req.method!=='POST')return fail(res.set('Allow','POST'),405,'Stateless MCP accepts POST only.');
     if(Object.keys(req.query).length)return fail(res,400,'Unexpected query parameters.');
     if(!req.is('application/json'))return fail(res,415,'Content-Type must be application/json.');
+    if(!acquire(res))return fail(res.set('Retry-After','1'),429,'Too many MCP requests.');
     next();
   });
   router.post('/',express.json({limit:'32kb',inflate:false}),async(req,res)=>{

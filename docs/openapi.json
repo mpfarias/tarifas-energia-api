@@ -3,7 +3,7 @@
   "info": {
     "title": "Brazilian Electricity Tariffs API | API Brasileira de Tarifas",
     "version": "1.1.0",
-    "description": "Dados públicos da ANEEL / Official ANEEL public data. Consulte tarifas homologadas TE/TUSD, vigências, bandeiras, distribuidoras e simulações. **Não representa a fatura final** / **Not a final electricity bill**. A API valida os parâmetros; resultados ausentes ou ambíguos não são preços zero. Sem chave de API. Exemplos de respostas capturados em 28/12/2026; listas extensas foram abreviadas. / Response examples captured on 2026-12-28; long lists shortened. MCP is documented separately in the bilingual README. A antiga rota administrativa /carregar-cache foi descontinuada (HTTP 410); o cache é atualizado automaticamente. / The legacy administrative route /carregar-cache is retired (HTTP 410); cache refresh is automatic. Erros REST em JSON (sucesso=false, erro); rotas desconhecidas 404, métodos não permitidos 405 com Allow, OPTIONS 204 com Allow e HEAD para GET. / REST errors are JSON; unknown paths 404, unsupported methods 405 with Allow, OPTIONS 204 with Allow, HEAD for GET.",
+    "description": "Dados públicos da ANEEL / Official ANEEL public data. Consulte tarifas homologadas TE/TUSD, vigências, bandeiras, distribuidoras e simulações. **Não representa a fatura final** / **Not a final electricity bill**. A API valida os parâmetros; resultados ausentes ou ambíguos não são preços zero. Sem chave de API. Exemplos de respostas capturados em 28/12/2026; listas extensas foram abreviadas. / Response examples captured on 2026-12-28; long lists shortened. MCP is documented separately in the bilingual README. A antiga rota administrativa /carregar-cache foi descontinuada (HTTP 410); o cache é atualizado automaticamente. / The legacy administrative route /carregar-cache is retired (HTTP 410); cache refresh is automatic. Erros REST em JSON (sucesso=false, erro); rotas desconhecidas 404, métodos não permitidos 405 com Allow, OPTIONS 204 com Allow e HEAD para GET. / REST errors are JSON; unknown paths 404, unsupported methods 405 with Allow, OPTIONS 204 with Allow, HEAD for GET. REST público: CORS sem credenciais, 414 para URL maior que 8 KiB, 429 com Retry-After ao atingir limite compartilhado por instância (rajada 120, 20/s, 32 simultâneas). GET/HEAD da raiz/status, documentação e OPTIONS isentos do orçamento. / Public REST: credential-free CORS, 414 for URLs over 8 KiB, 429 with Retry-After when the shared per-instance budget is exhausted (120 burst, 20/s, 32 concurrent). Root/status GET/HEAD, docs and OPTIONS exempt.",
     "license": {
       "name": "MIT",
       "url": "https://github.com/mpfarias/tarifas-energia-api/blob/main/LICENSE"
@@ -65,6 +65,16 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
             "content": {
               "application/json": {
                 "schema": {
@@ -138,6 +148,16 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -193,6 +213,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -322,6 +370,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -413,6 +489,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -497,6 +601,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -606,6 +738,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -731,6 +891,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -876,6 +1064,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1002,6 +1218,34 @@
           },
           "400": {
             "description": "Parâmetro ou caminho inválido / Invalid parameter or path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1190,6 +1434,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1301,6 +1573,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1388,6 +1688,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1448,6 +1776,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1586,6 +1942,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1861,6 +2245,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2318,6 +2730,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2615,6 +3055,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3178,6 +3646,34 @@
                 }
               }
             }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -3442,6 +3938,34 @@
           },
           "415": {
             "description": "Tipo de conteúdo, codificação ou charset não suportado / Unsupported media type, encoding or charset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3758,6 +4282,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4091,6 +4643,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4477,6 +5057,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -4955,6 +5563,34 @@
           },
           "500": {
             "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -5527,6 +6163,34 @@
           },
           "413": {
             "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6147,6 +6811,34 @@
           },
           "413": {
             "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6797,6 +7489,34 @@
           },
           "413": {
             "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -7546,6 +8266,34 @@
           },
           "413": {
             "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "URL acima de 8 KiB / Request URL exceeds 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Capacidade temporariamente excedida / Shared capacity temporarily exhausted",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Segundos antes de tentar novamente / Seconds before retry"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {

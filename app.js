@@ -1,6 +1,7 @@
 import express from 'express';
 import { enforceHttpContract, notFound, handleHttpError } from './middleware/httpContract.js';
-import mcpRoutes from './routes/mcp.routes.js';
+import { createMcpRouter } from './routes/mcp.routes.js';
+import { securityHeaders, createRestProtection, restCors } from './middleware/requestSecurity.js';
 import docsRoutes from './routes/docs.routes.js';
 import municipiosRoutes from './routes/municipios.routes.js';
 import identificadoresRoutes from './routes/identificadores.routes.js';
@@ -8,8 +9,10 @@ import tarifasRoutes from './routes/tarifas.routes.js';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
 
 // HTTP composition only: no scheduled jobs or upstream downloads.
-export function createApp() {
+export function createApp({restBudget,mcpBudget}={}) {
   const app = express();
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
 
   // Retire the legacy public trigger before parsing any request body.
   // No HTTP method, query or header can request a cache refresh.
@@ -21,7 +24,9 @@ export function createApp() {
   });
 
   // MCP retains its own JSON-RPC protocol handling.
-  app.use('/mcp', mcpRoutes);
+  app.use('/mcp', createMcpRouter({},mcpBudget));
+  app.use(restCors);
+  app.use(createRestProtection(restBudget));
   app.use(enforceHttpContract);
   app.use(docsRoutes);
   app.use(express.json());
