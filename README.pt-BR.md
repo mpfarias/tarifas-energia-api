@@ -1308,7 +1308,11 @@ http://localhost:3000
 npm run dev
 ```
 
-### Inicializar o cache de dados
+#### Respostas e erros HTTP
+
+Todos os erros REST gerados pela aplicação retornam JSON, com o formato existente `{"sucesso":false,"erro":"..."}`. Campos específicos do domínio (inclusive conflitos de identificação) e contratos de sucesso permanecem inalterados. Rotas inexistentes retornam 404; métodos não permitidos em rotas conhecidas retornam 405 com `Allow`; OPTIONS retorna 204 com `Allow` (não concede CORS); GET também aceita HEAD sem corpo. JSON malformado retorna 400, corpo acima do limite JSON existente de 100 KiB retorna 413, codificação/charset não suportados retorna 415, e falhas internas inesperadas retornam 500 genérico, sem expor exceções. Respostas 503 de cache indisponível preservam a orientação de nova tentativa. A rota administrativa descontinuada continua retornando 410 e o MCP conserva seu formato JSON-RPC separado. Erros de infraestrutura/proxy estão fora do contrato da aplicação.
+
+## Inicializar o cache de dados
 
 A aplicação inicializa o cache e atualiza os dados oficiais em segundo plano: tarifas residenciais e bandeiras a cada hora, tarifas avançadas/históricas diariamente, com novas tentativas após falhas. Atualizações simultâneas do mesmo conjunto compartilham um download. Os limites existentes de atualização e vigência permanecem aplicáveis.
 

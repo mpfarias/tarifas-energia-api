@@ -3,7 +3,7 @@
   "info": {
     "title": "Brazilian Electricity Tariffs API | API Brasileira de Tarifas",
     "version": "1.1.0",
-    "description": "Dados públicos da ANEEL / Official ANEEL public data. Consulte tarifas homologadas TE/TUSD, vigências, bandeiras, distribuidoras e simulações. **Não representa a fatura final** / **Not a final electricity bill**. A API valida os parâmetros; resultados ausentes ou ambíguos não são preços zero. Sem chave de API. Exemplos de respostas capturados em 28/12/2026; listas extensas foram abreviadas. / Response examples captured on 2026-12-28; long lists shortened. MCP is documented separately in the bilingual README. A antiga rota administrativa /carregar-cache foi descontinuada (HTTP 410); o cache é atualizado automaticamente. / The legacy administrative route /carregar-cache is retired (HTTP 410); cache refresh is automatic.",
+    "description": "Dados públicos da ANEEL / Official ANEEL public data. Consulte tarifas homologadas TE/TUSD, vigências, bandeiras, distribuidoras e simulações. **Não representa a fatura final** / **Not a final electricity bill**. A API valida os parâmetros; resultados ausentes ou ambíguos não são preços zero. Sem chave de API. Exemplos de respostas capturados em 28/12/2026; listas extensas foram abreviadas. / Response examples captured on 2026-12-28; long lists shortened. MCP is documented separately in the bilingual README. A antiga rota administrativa /carregar-cache foi descontinuada (HTTP 410); o cache é atualizado automaticamente. / The legacy administrative route /carregar-cache is retired (HTTP 410); cache refresh is automatic. Erros REST em JSON (sucesso=false, erro); rotas desconhecidas 404, métodos não permitidos 405 com Allow, OPTIONS 204 com Allow e HEAD para GET. / REST errors are JSON; unknown paths 404, unsupported methods 405 with Allow, OPTIONS 204 with Allow, HEAD for GET.",
     "license": {
       "name": "MIT",
       "url": "https://github.com/mpfarias/tarifas-energia-api/blob/main/LICENSE"
@@ -62,6 +62,16 @@
                 "example": "API de Tarifas Elétricas do Brasil"
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -118,6 +128,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -167,6 +187,16 @@
                   "dados": {
                     "url": "https://dadosabertos.aneel.gov.br/dataset/5a583f3e-1646-4f67-bf0f-69db4203e89e/resource/fcf2906c-7c32-4b9b-a637-054e7a5234f4/download/tarifas-homologadas-distribuidoras-energia-eletrica.csv"
                   }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -282,6 +312,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -363,6 +403,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -441,6 +491,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -540,6 +600,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -655,6 +725,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -776,6 +856,26 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou caminho inválido / Invalid parameter or path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -886,6 +986,26 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro ou caminho inválido / Invalid parameter or path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1060,6 +1180,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1161,6 +1291,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -1238,6 +1378,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1292,6 +1442,16 @@
                       "patamar": 1
                     }
                   ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1420,6 +1580,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1685,6 +1855,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2128,6 +2308,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -2419,6 +2609,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2968,6 +3168,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -3178,11 +3388,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
-              },
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
               }
             }
           },
@@ -3199,9 +3404,9 @@
           "413": {
             "description": "Corpo excede o limite do servidor / Body too large",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3221,6 +3426,26 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Tipo de conteúdo, codificação ou charset não suportado / Unsupported media type, encoding or charset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3489,20 +3714,15 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
-              },
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
               }
             }
           },
           "413": {
             "description": "Corpo excede o limite do servidor / Body too large",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3532,6 +3752,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3855,6 +4085,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4231,6 +4471,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4699,6 +4949,16 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5251,6 +5511,26 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5851,6 +6131,26 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6481,6 +6781,26 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -7210,6 +7530,26 @@
                 "schema": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor / Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo excede o limite do servidor / Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

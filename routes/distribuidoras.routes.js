@@ -18,7 +18,7 @@ const router = express.Router();
 
 // The health, flags and CSV metadata routes do not require a loaded tariff cache.
 router.use((req, res, next) => {
-    if (['/status', '/bandeira/atual', '/bandeira/historico', '/atualizar/csv-url'].includes(req.path)) return next();
+    if (['/status', '/bandeira/atual', '/bandeira/historico', '/atualizar/csv-url'].includes(req.path.toLowerCase().replace(/\/$/, ''))) return next();
     const source = global.tariffCacheSource;
     if (source) {
         const age = (Date.parse(saoPauloDate()) - Date.parse(source.date)) / 86400000;
