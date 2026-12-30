@@ -1,7 +1,6 @@
 import bandeiras, { announcedFlags } from '../data/bandeiras.js';
 import { flagForMonth, effectiveFlagHistory } from '../services/flagModel.js';
 import { isCurrent, saoPauloDate, estimateEnergy } from '../services/tariffModel.js';
-import { lerDistribuidorasCSVDireto, obterDistribuidorasCSV } from '../services/aneelService.js';
 import { SOURCE } from '../services/advancedTariffService.js';
 
 export const listarDistribuidoras = (req, res) => {
@@ -64,29 +63,6 @@ export const projetarConsumo = (req, res) => {
 // Report the actual configured CSV source, without probing availability or triggering a refresh.
 export const obterCSVdaANEEL = (req, res) => {
   res.json({ sucesso: true, dados: { url: SOURCE } });
-};
-
-export const listarDistribuidorasDinamico = async (req, res) => {
-  try {
-    const csvUrl = await obterDistribuidorasCSV();
-    const dados = await lerDistribuidorasCSVDireto(csvUrl);
-
-    const resultado = dados.map((linha) => ({
-      distribuidora: linha.SigAgente,
-      cnpj: linha.NumCNPJDistribuidora,
-      classe: linha.DscClasse,
-      modalidade: linha.DscModalidadeTarifaria,
-      subgrupo: linha.DscSubGrupo,
-      tarifa_energia_kwh: linha.VlrTE ? parseFloat(linha.VlrTE.replace(',', '.')) / 1000 : null,
-      tarifa_uso_kwh: linha.VlrTUSD ? parseFloat(linha.VlrTUSD.replace(',', '.')) / 1000 : null,
-      inicio_vigencia: linha.DatInicioVigencia,
-      fim_vigencia: linha.DatFimVigencia
-    }));
-
-    res.json({ sucesso: true, dados: resultado });
-  } catch (error) {
-    res.status(500).json({ sucesso: false, erro: 'Erro ao buscar dados da ANEEL', detalhe: error.message });
-  }
 };
 
 export const listarDistribuidorasCache = (req, res) => {

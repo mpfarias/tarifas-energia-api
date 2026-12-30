@@ -41,7 +41,7 @@ export function securityHeaders(req,res,next){
   next();
 }
 
-export function createRestProtection(options=REST_BUDGET){
+export function createRestProtection(options=REST_BUDGET,onThrottle=()=>{}){
   const acquire=createRequestBudget(options);
   return (req,res,next)=>{
     if(Buffer.byteLength(req.originalUrl,'utf8')>8192)
@@ -49,7 +49,7 @@ export function createRestProtection(options=REST_BUDGET){
     // Swagger and health checks keep their own behavior and never consume
     // the data-operation budget. OPTIONS is a cheap, side-effect-free check.
     if(docPath.test(req.path)||healthPath.test(req.path)&&['GET','HEAD'].includes(req.method)||req.method==='OPTIONS')return next();
-    if(!acquire(res))return jsonError(res.set('Retry-After','1'),429,'Muitas requisições. Tente novamente em instantes.');
+    if(!acquire(res)){onThrottle('rest');return jsonError(res.set('Retry-After','1'),429,'Muitas requisições. Tente novamente em instantes.');}
     next();
   };
 }
@@ -62,4 +62,14 @@ export function restCors(req,res,next){
     });
   }
   next();
+}
+
+
+// Only bounded aggregate counters; no addresses, paths, bodies or credentials.
+export function createSecurityCounters(){
+  const totals={rest:0,mcp:0};
+  return {
+    record(kind){if(Object.hasOwn(totals,kind))totals[kind]=Math.min(Number.MAX_SAFE_INTEGER,totals[kind]+1);},
+    drain(){const snapshot={...totals};totals.rest=0;totals.mcp=0;return snapshot;}
+  };
 }
