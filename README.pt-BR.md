@@ -1319,6 +1319,11 @@ As consultas REST compartilham um orçamento por instância: rajada inicial de 1
 Respostas REST públicas permitem acesso entre origens (`Access-Control-Allow-Origin: *`, sem credenciais); OPTIONS informa os métodos permitidos e Content-Type. Allow, Retry-After e cabeçalhos de origem/data tarifária são expostos. MCP não permite acesso entre origens via navegador; conserva as restrições de Origin existentes. Swagger preserva sua CSP restritiva e as respostas da aplicação omitem X-Powered-By e incluem nosniff, proteção contra enquadramento e política de referência.
 
 
+
+#### Revisão e comunicação de segurança
+
+O servidor HTTP limita o recebimento dos cabeçalhos a 10 segundos e da requisição a 30 segundos (408 de transporte pode não ser JSON). Todas as respostas REST POST usam no-store. A leitura do datastore ANEEL tem limites de tamanho por página/agregado e prazo total; dados inválidos ou incompletos não substituem o último cache válido. Bloqueios por capacidade são contabilizados por minuto e protocolo, sem registrar IPs ou payloads. Consulte a [revisão de riscos OWASP](docs/security-review.md) e a [política de comunicação responsável](SECURITY.md). Auditoria de dependências e análise CodeQL são executadas no CI; aprovação dos testes não constitui certificação integral de segurança.
+
 ## Inicializar o cache de dados
 
 A aplicação inicializa o cache e atualiza os dados oficiais em segundo plano: tarifas residenciais e bandeiras a cada hora, tarifas avançadas/históricas diariamente, com novas tentativas após falhas. Atualizações simultâneas do mesmo conjunto compartilham um download. Os limites existentes de atualização e vigência permanecem aplicáveis.

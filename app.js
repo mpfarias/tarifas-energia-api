@@ -1,4 +1,5 @@
 import express from 'express';
+import {createServer} from 'node:http';
 import { enforceHttpContract, notFound, handleHttpError } from './middleware/httpContract.js';
 import { createMcpRouter } from './routes/mcp.routes.js';
 import { securityHeaders, createRestProtection, restCors } from './middleware/requestSecurity.js';
@@ -9,7 +10,7 @@ import tarifasRoutes from './routes/tarifas.routes.js';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
 
 // HTTP composition only: no scheduled jobs or upstream downloads.
-export function createApp({restBudget,mcpBudget}={}) {
+export function createApp({restBudget,mcpBudget,onThrottle}={}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
@@ -24,11 +25,12 @@ export function createApp({restBudget,mcpBudget}={}) {
   });
 
   // MCP retains its own JSON-RPC protocol handling.
-  app.use('/mcp', createMcpRouter({},mcpBudget));
+  app.use('/mcp', createMcpRouter({},mcpBudget,onThrottle));
   app.use(restCors);
-  app.use(createRestProtection(restBudget));
+  app.use(createRestProtection(restBudget,onThrottle));
   app.use(enforceHttpContract);
   app.use(docsRoutes);
+  app.use((req,res,next)=>{if(req.method==='POST')res.set('Cache-Control','no-store');next();});
   app.use(express.json());
   app.use('/distribuidoras', distribuidorasRoutes);
   app.use('/tarifas', tarifasRoutes);
@@ -38,4 +40,11 @@ export function createApp({restBudget,mcpBudget}={}) {
   app.use(notFound);
   app.use(handleHttpError);
   return app;
+}
+
+
+// Bound the time spent receiving headers and bodies. Node handles transport
+// timeouts before Express, so these 408 responses are not REST JSON errors.
+export function createApiServer(app, options={}){
+  return createServer({headersTimeout:10000,requestTimeout:30000,connectionsCheckingInterval:1000,...options},app);
 }

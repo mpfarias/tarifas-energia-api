@@ -44,6 +44,7 @@ for(const [path,ops] of Object.entries(api.paths))for(const [method,op] of Objec
  const body=op.requestBody?.content?.['application/json']?.example;
  const r=await get(p+(q.size?'?'+q:''),{method:method.toUpperCase(),...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
  assert.equal(r.status,200,op.operationId);
+ if(method==='post')assert.equal(r.headers.get('cache-control'),'no-store',op.operationId);
  const m=op.responses['200'].content;
  const val=m['application/json']?await r.json():await r.text();
  const validate=ajv.compile(convert((m['application/json']??m['text/plain']).schema));

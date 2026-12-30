@@ -7,7 +7,7 @@ import {createRequestBudget,MCP_BUDGET} from '../middleware/requestSecurity.js';
 const allowedOrigin='https://tarifas-energia-api.onrender.com';
 const fail=(res,status,message,code=-32000)=>res.status(status).json({jsonrpc:'2.0',id:null,error:{code,message}});
 
-export function createMcpRouter(dependencies={},budget=MCP_BUDGET){
+export function createMcpRouter(dependencies={},budget=MCP_BUDGET,onThrottle=()=>{}){
   const router=express.Router();
   const acquire=createRequestBudget(budget);
   let active=0;
@@ -18,13 +18,13 @@ export function createMcpRouter(dependencies={},budget=MCP_BUDGET){
     if(req.method!=='POST')return fail(res.set('Allow','POST'),405,'Stateless MCP accepts POST only.');
     if(Object.keys(req.query).length)return fail(res,400,'Unexpected query parameters.');
     if(!req.is('application/json'))return fail(res,415,'Content-Type must be application/json.');
-    if(!acquire(res))return fail(res.set('Retry-After','1'),429,'Too many MCP requests.');
+    if(!acquire(res)){onThrottle('mcp');return fail(res.set('Retry-After','1'),429,'Too many MCP requests.');}
     next();
   });
   router.post('/',express.json({limit:'32kb',inflate:false}),async(req,res)=>{
     if(!req.body||Array.isArray(req.body)||typeof req.body!=='object')
       return fail(res,400,'One JSON-RPC message per request is required.',-32600);
-    if(active>=8)return fail(res.set('Retry-After','1'),429,'Too many concurrent MCP requests.');
+    if(active>=8){onThrottle('mcp');return fail(res.set('Retry-After','1'),429,'Too many concurrent MCP requests.');}
     active++;
     let server;
     try{

@@ -1319,6 +1319,10 @@ REST data requests share a per-instance token bucket: 120 initial/burst requests
 
 Public REST responses allow cross-origin browser access (`Access-Control-Allow-Origin: *`, no credentials); known-route OPTIONS advertises allowed methods and Content-Type. Allow, Retry-After and tariff source/date headers are exposed. MCP is not enabled for cross-origin browser use; its existing Origin restrictions remain. Swagger retains its restrictive CSP and application responses suppress X-Powered-By and set nosniff, anti-framing and referrer protections.
 
+#### Security review and reporting
+
+The HTTP server limits header receipt to 10 seconds and request receipt to 30 seconds (transport-level 408 may not be JSON). All REST POST responses use no-store. Official ANEEL datastore reads have bounded page/aggregate size and a total deadline; invalid or incomplete data cannot replace the last valid cache. Capacity rejections are counted per minute by protocol without recording IPs or payloads. See [the scoped OWASP review](docs/security-review.md) and [responsible disclosure policy](SECURITY.md). Dependency audit and CodeQL analysis run in CI; do not infer full security certification from passing tests.
+
 ## Initialize the data cache
 
 The application initializes its cache and refreshes official data in the background: residential tariffs and flags hourly, advanced/historical tariffs daily, with retry after failures. Concurrent refreshes of the same dataset share a single download. The existing freshness and validity limits still apply.
