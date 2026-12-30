@@ -35,6 +35,8 @@ export function createMcpRouter(dependencies={}){
       try{await server?.close();}finally{active--;}
     }
   });
+  // An unmatched MCP subpath still uses the JSON-RPC error envelope.
+  router.use((req,res)=>fail(res,404,'MCP endpoint not found.'));
   router.use((err,req,res,next)=>{
     if(res.headersSent)return next(err);
     const status=[400,413,415].includes(err.status)?err.status:500;

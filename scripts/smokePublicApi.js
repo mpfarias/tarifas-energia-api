@@ -15,6 +15,15 @@ const spec=await specResponse.json();assert.equal(spec.info.version,metadata.ver
 // Only probe the retired route after matching the deployment's updated OpenAPI.
 assert.match(spec.info.description,/carregar-cache foi descontinuada/);
 const retired=await get('/carregar-cache');assert.equal(retired.status,410);assert.equal(retired.headers.get('cache-control'),'no-store');assert.equal((await retired.json()).sucesso,false);ok('legacy maintenance route retired');
+for(const [path,opts,status,label] of [
+ ['/__http_contract_missing__',{},404,'unknown route'],
+ ['/tarifas/consumo/medicoes',{method:'PUT'},405,'unsupported method'],
+ ['/tarifas/consumo/medicoes',{method:'POST',headers:{'Content-Type':'application/json'},body:'{malformed'},400,'malformed JSON'],
+ ['/tarifas/consumo/medicoes',{method:'POST',headers:{'Content-Type':'application/json; charset=iso-8859-1'},body:'{}'},415,'invalid charset']
+]){
+ const r=await get(path,opts);assert.equal(r.status,status,label);assert.match(r.headers.get('content-type'),/application\/json/);const e=await r.json();assert.equal(e.sucesso,false);assert.equal(typeof e.erro,'string');if(status===405)assert.match(r.headers.get('allow'),/POST/);ok('HTTP JSON '+label);
+}
+const option=await get('/tarifas/consumo/medicoes',{method:'OPTIONS'});assert.equal(option.status,204);assert.match(option.headers.get('allow'),/POST/);ok('HTTP OPTIONS Allow');
 const api=await SwaggerParser.validate(structuredClone(spec));
 const ajv=new Ajv({strict:false});addFormats(ajv);
 const convert=s=>JSON.parse(JSON.stringify(s),(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v)){if(v.exclusiveMinimum===true){v.exclusiveMinimum=v.minimum;delete v.minimum;}else if(v.exclusiveMinimum===false)delete v.exclusiveMinimum;}return v;});

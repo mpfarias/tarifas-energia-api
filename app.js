@@ -1,4 +1,5 @@
 import express from 'express';
+import { enforceHttpContract, notFound, handleHttpError } from './middleware/httpContract.js';
 import mcpRoutes from './routes/mcp.routes.js';
 import docsRoutes from './routes/docs.routes.js';
 import municipiosRoutes from './routes/municipios.routes.js';
@@ -19,13 +20,17 @@ export function createApp() {
     });
   });
 
-  app.use(docsRoutes);
+  // MCP retains its own JSON-RPC protocol handling.
   app.use('/mcp', mcpRoutes);
+  app.use(enforceHttpContract);
+  app.use(docsRoutes);
   app.use(express.json());
   app.use('/distribuidoras', distribuidorasRoutes);
   app.use('/tarifas', tarifasRoutes);
   app.use('/municipios', municipiosRoutes);
   app.use('/identificadores', identificadoresRoutes);
   app.get('/', (req, res) => res.send('API de Tarifas Elétricas do Brasil'));
+  app.use(notFound);
+  app.use(handleHttpError);
   return app;
 }
