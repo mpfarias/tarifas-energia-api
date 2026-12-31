@@ -2,7 +2,7 @@ import metadata from '../package.json' with { type: 'json' };
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import routes from '../routes/distribuidoras.routes.js';
+import {createDistribuidorasRouter} from '../routes/distribuidoras.routes.js';
 import { saoPauloDate } from '../domain/tariffModel.js';
 import flags from '../data/bandeiras.js';
 import { SOURCE } from '../services/advancedTariffService.js';
@@ -12,8 +12,8 @@ test('HTTP endpoints: status, input validation, estimates and expired tariffs', 
   const previous = flags.slice();
   if (!flags.some(f=>f.mes===month)) flags.push({mes:month,tipo:'verde',valor_adicional_kwh:0});
   const row={distribuidora:'Test',slug:'test',tarifa_energia_kwh:0.3,tarifa_uso_kwh:0.4,inicio_vigencia:today,fim_vigencia:today};
-  global.cachedDistribuidoras=[{...row,slug:'multi',estado:null,estados:['DF','GO']},row];
-  const app=express();app.use(express.json());app.use('/distribuidoras',routes);
+  const snapshot={rows:[{...row,slug:'multi',estado:null,estados:['DF','GO']},row],source:{type:'aneel-live',date:today}};
+  const app=express();app.use(express.json());app.use('/distribuidoras',createDistribuidorasRouter(()=>snapshot));
   const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
   const url='http://127.0.0.1:'+server.address().port+'/distribuidoras';
   const post=body=>fetch(url+'/projecao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -39,8 +39,8 @@ test('HTTP endpoints: status, input validation, estimates and expired tariffs', 
 });
 
 test('unloaded tariff cache returns 503, not false distributor 404', async () => {
-  global.cachedDistribuidoras = [];
-  const app = express(); app.use('/distribuidoras', routes);
+  const snapshot={rows:[],source:null};
+  const app = express(); app.use('/distribuidoras', createDistribuidorasRouter(()=>snapshot));
   const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
   try {
     const res = await fetch('http://127.0.0.1:' + server.address().port + '/distribuidoras/estado/DF');
@@ -49,13 +49,13 @@ test('unloaded tariff cache returns 503, not false distributor 404', async () =>
 });
 
 test('CSV source is the configured official import URL even with no tariff cache', async () => {
-  global.cachedDistribuidoras = [];
-  const app = express(); app.use('/distribuidoras', routes);
+  const snapshot={rows:[],source:null};
+  const app = express(); app.use('/distribuidoras', createDistribuidorasRouter(()=>snapshot));
   const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
   try {
     const response = await fetch('http://127.0.0.1:' + server.address().port + '/distribuidoras/atualizar/csv-url');
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { sucesso: true, dados: { url: SOURCE } });
-    assert.deepEqual(global.cachedDistribuidoras, []);
+    assert.deepEqual(snapshot.rows, []);
   } finally { await new Promise(r => server.close(r)); }
 });

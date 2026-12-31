@@ -10,7 +10,6 @@ const app = createApp({onThrottle:counters.record});
 const server=createApiServer(app);
 const PORT = process.env.PORT || 3000;
 
-global.cachedDistribuidoras ??= [];
 initializeTariffCache();
 initializeAdvancedCache();
 

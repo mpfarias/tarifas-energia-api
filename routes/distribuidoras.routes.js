@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireResidentialCache } from '../middleware/residentialCacheGuard.js';
+import { createResidentialCacheGuard } from '../middleware/residentialCacheGuard.js';
 import {
     listarDistribuidoras,
     buscarDistribuidora,
@@ -15,28 +15,30 @@ import {
     listarPorEstado
 } from '../controllers/distribuidoras.controller.js';
 
-const router = express.Router();
+export function createDistribuidorasRouter(getSnapshot) {
+  const router = express.Router();
 
-router.use(requireResidentialCache);
+  router.use(createResidentialCacheGuard(getSnapshot));
 
-// ROTAS FIXAS PRIMEIRO
-router.get('/status', statusDistribuidoras);
+  // ROTAS FIXAS PRIMEIRO
+  router.get('/status', statusDistribuidoras);
 
-router.get('/buscar', buscarDistribuidorasPorNome);
-router.get('/cache', listarDistribuidorasCache);
-router.get('/atualizar/csv-url', obterCSVdaANEEL);
-router.get('/bandeira/atual', obterBandeiraAtual);
-router.get('/bandeira/historico', listarHistoricoBandeiras);
-router.get('/slugs', listarSlugsDistribuidoras);
-router.get('/selecionaveis', listarSelecionaveis);
-router.get('/estado/:uf', listarPorEstado);
+  router.get('/buscar', buscarDistribuidorasPorNome);
+  router.get('/cache', listarDistribuidorasCache);
+  router.get('/atualizar/csv-url', obterCSVdaANEEL);
+  router.get('/bandeira/atual', obterBandeiraAtual);
+  router.get('/bandeira/historico', listarHistoricoBandeiras);
+  router.get('/slugs', listarSlugsDistribuidoras);
+  router.get('/selecionaveis', listarSelecionaveis);
+  router.get('/estado/:uf', listarPorEstado);
 
-router.post('/projecao', projetarConsumo);
+  router.post('/projecao', projetarConsumo);
 
-// POR ÚLTIMO: rota dinâmica que captura qualquer slug
-router.get('/:slug', buscarDistribuidora);
+  // POR ÚLTIMO: rota dinâmica que captura qualquer slug
+  router.get('/:slug', buscarDistribuidora);
 
-// Apenas usada se quiser manter o JSON fixo
-router.get('/', listarDistribuidoras);
+  // Apenas usada se quiser manter o JSON fixo
+  router.get('/', listarDistribuidoras);
 
-export default router;
+  return router;
+}

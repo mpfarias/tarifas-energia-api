@@ -15,7 +15,7 @@ axios.create = () => ({get: async (url, options) => {
   return {data:{success:true,result:{records,total:records.length}}};
 }});
 const {refreshFlags} = await import('../services/flagService.js');
-const {carregarDistribuidorasResidenciais, initializeTariffCache, snapshotTariffs} = await import('../services/cacheService.js');
+const {carregarDistribuidorasResidenciais, initializeTariffCache, snapshotTariffs, getResidentialSnapshot} = await import('../services/cacheService.js');
 axios.create = create;
 
 const names = {verde:'Verde',amarela:'Amarela',escassez_hidrica:'Escassez Hídrica'};
@@ -48,36 +48,34 @@ test('flag refresh is coalesced, complete, atomic, and retried after rejected or
 });
 
 test('residential cache retains valid records and provenance on failed refresh and accepts valid retry',async()=>{
-  const old=global.cachedDistribuidoras,source=global.tariffCacheSource;
   const today=saoPauloDate();
   const row={...officialFilters,_id:1,SigAgente:'Fixture',NumCNPJDistribuidora:'07522669000192',DatInicioVigencia:today,DatFimVigencia:today,VlrTE:300,VlrTUSD:400};
-  try {
-    global.cachedDistribuidoras=[];
+  {
     initializeTariffCache();
-    assert.deepEqual(global.cachedDistribuidoras,snapshotTariffs());
-    if(global.cachedDistribuidoras.length) assert.equal(global.tariffCacheSource.type,'aneel-snapshot');
+    assert.deepEqual(getResidentialSnapshot().rows,snapshotTariffs());
+    if(getResidentialSnapshot().rows.length) assert.equal(getResidentialSnapshot().source.type,'aneel-snapshot');
     response=async p=>{assert.equal(p.resource_id,'fcf2906c-7c32-4b9b-a637-054e7a5234f4');return [row];};
     const oldCalls=calls;
     await Promise.all([carregarDistribuidorasResidenciais(),carregarDistribuidorasResidenciais()]);
     assert.equal(calls-oldCalls,1);
-    const current=global.cachedDistribuidoras, provenance=global.tariffCacheSource;
+    const current=getResidentialSnapshot().rows, provenance=getResidentialSnapshot().source;
     assert.equal(current.length,1);
     assert.equal(current[0].tarifa_energia_kwh,0.3);
     assert.equal(current[0].tarifa_uso_kwh,0.4);
     assert.deepEqual(provenance,{type:'aneel-live',date:today});
     initializeTariffCache();
-    assert.equal(global.cachedDistribuidoras,current);
+    assert.equal(getResidentialSnapshot().rows,current);
     for(const invalid of [[],[{...row,VlrTE:'invalid'}]]){
       response=async()=>invalid;
       await assert.rejects(carregarDistribuidorasResidenciais());
-      assert.equal(global.cachedDistribuidoras,current);
-      assert.equal(global.tariffCacheSource,provenance);
+      assert.equal(getResidentialSnapshot().rows,current);
+      assert.equal(getResidentialSnapshot().source,provenance);
     }
     response=async()=>{throw new Error('offline');};
     await assert.rejects(carregarDistribuidorasResidenciais(),/offline/);
-    assert.equal(global.cachedDistribuidoras,current);
+    assert.equal(getResidentialSnapshot().rows,current);
     response=async()=>[{...row,VlrTE:310}];
     await carregarDistribuidorasResidenciais();
-    assert.equal(global.cachedDistribuidoras[0].tarifa_energia_kwh,0.31);
-  } finally {global.cachedDistribuidoras=old;global.tariffCacheSource=source;}
+    assert.equal(getResidentialSnapshot().rows[0].tarifa_energia_kwh,0.31);
+  }
 });

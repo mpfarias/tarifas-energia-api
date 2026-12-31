@@ -75,3 +75,8 @@ test('REST and MCP tariff adapters use shared operation orchestration rather tha
   }
   assert.doesNotMatch(code('services/tariffOperations.js'),/\b(?:express|McpServer|req\.|res\.)\b/);
 });
+
+// Runtime modules must never introduce application state on the global object.
+test('runtime cache state is not stored on global or globalThis',()=>{
+  for(const file of files)assert.doesNotMatch(code(file),/\bglobal(?:This)?\s*[.\[]/,file);
+});

@@ -19,8 +19,8 @@ async function check(res,status){
   return body;
 }
 test('all documented paths reject unsupported methods with JSON and accurate Allow independently of cache',async()=>{
-  const previous=global.cachedDistribuidoras;global.cachedDistribuidoras=[];
-  try{await withServer(createApp(),async base=>{
+  const snapshot=Object.freeze({rows:Object.freeze([]),source:null});
+  await withServer(createApp({getResidentialSnapshot:()=>snapshot}),async base=>{
     for(const [path,ops] of Object.entries(spec.paths)){
       const [op]=Object.values(ops);
       const url=base+path.replace(/\{([^}]+)\}/g,(_,name)=>op.parameters.find(p=>p.name===name).example);
@@ -38,8 +38,8 @@ test('all documented paths reject unsupported methods with JSON and accurate All
     const head=await fetch(base+'/distribuidoras/status',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
     await check(await fetch(base+'/distribuidoras/estado/DF'),503);
     const noCache=await fetch(base+'/distribuidoras/estado/DF');assert.equal(noCache.headers.get('retry-after'),'60');await noCache.text();
-    assert.deepEqual(global.cachedDistribuidoras,[]);
-  });}finally{global.cachedDistribuidoras=previous;}
+    assert.deepEqual(snapshot.rows,[]);
+  });
 });
 test('real REST body parser errors return JSON without reflecting input',async()=>{
   await withServer(createApp(),async base=>{
