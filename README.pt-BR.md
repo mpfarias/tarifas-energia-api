@@ -1355,6 +1355,13 @@ O anúncio da ANEEL de [23 de dezembro de 2026](https://www.gov.br/aneel/pt-br/a
 
 ## Testes
 
+### Barreira de qualidade para mantenedores
+
+Com Node.js 22 e `npm ci --ignore-scripts`, execute `npm run verify` antes de cada etapa de desenvolvimento e PR. O comando falha diante de erros de sintaxe, testes de regressão/integração, inconsistências entre REST/MCP/OpenAPI/README, cobertura insuficiente ou vulnerabilidades conhecidas nas dependências (gravidade baixa ou superior). Os testes incluem falha/recuperação da atualização offline e 32 requisições locais limitadas, em quatro grupos de oito; o p95 é uma métrica de teste local, não um SLA de produção. Pisos de cobertura: 95% de linhas, 93% de ramificações e 90% de funções, com relatório LCOV em `coverage/lcov.info` e resultados TAP em `coverage/test-results.tap` (testes ignorados ou TODO reprovam a validação). Todos os módulos das camadas de execução devem constar no relatório; o ponto de entrada do servidor e o script Swagger de navegador têm verificações separadas de sintaxe/comportamento, não uma alegação de cobertura. Revise os trechos descobertos e a atualidade das fontes oficiais separadamente.
+
+O workflow de regressão no GitHub Actions executa a mesma barreira de qualidade; CodeQL permanece em workflow de segurança separado. Após confirmar a correspondência dos commits da main e do Render live, execute `npm run verify:production` para as verificações públicas não destrutivas. A validação local não verifica por si só o CI, Render ou fontes ANEEL ao vivo. Consulte o checklist obrigatório de revisão, implantação e evidências em [AGENTS.md](AGENTS.md); interrompa o avanço em caso de falha ou verificação obrigatória pendente.
+
+
 Após implantar um commit validado, execute `node scripts/smokePublicApi.js` no repositório para verificar exemplos e esquemas REST públicos, recursos do Swagger, validação e as nove ferramentas MCP de leitura. O script não atualiza o cache de produção. Pressupõe que os exemplos históricos de referência não tenham sido revisados.
 
 Execute `npm ci` e `npm test` para testar agendamento, vigência tarifária, TE/TUSD, histórico de bandeiras e integração HTTP local, incluindo filtros tarifários avançados, separação de unidades, paginação, validação do CSV e disponibilidade do cache (não é necessário acesso às fontes externas).
