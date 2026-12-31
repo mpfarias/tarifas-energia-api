@@ -1354,6 +1354,13 @@ The ANEEL announcement of [23 December 2026](https://www.gov.br/aneel/pt-br/assu
 
 ## Tests
 
+### Quality gate for maintainers
+
+With Node.js 22 and `npm ci --ignore-scripts`, run `npm run verify` before each development stage and PR. It fails on syntax errors, regression/integration tests, REST/MCP/OpenAPI/README inconsistencies, insufficient coverage or known dependency vulnerabilities (low severity or higher). Tests cover offline refresh failure/recovery and 32 bounded local requests in waves of eight; the reported p95 is a local smoke metric, not a production SLA. Coverage floors: 95% lines, 93% branches and 90% functions, with an LCOV report at `coverage/lcov.info` and TAP results at `coverage/test-results.tap` (skipped or TODO tests fail the gate). All application modules in the runtime layers must appear in the report; the server startup entry point and browser Swagger script have separate syntax/behavior checks, not coverage claims. Review uncovered code and official source freshness separately.
+
+The GitHub Actions regression workflow runs the same quality gate; CodeQL remains a separate security workflow. After confirming matching main and live Render commit SHAs, run `npm run verify:production` for non-destructive public checks. The local gate does not itself verify CI, Render or live ANEEL sources. See [AGENTS.md](AGENTS.md) for the required review, deployment and evidence checklist; stop rather than proceed with failed or unverified mandatory checks.
+
+
 After deploying a validated commit, run `node scripts/smokePublicApi.js` from the repository to check the public REST examples and schemas, Swagger assets, validation and all nine read-only MCP tools. This script never refreshes production cache. It assumes the historical reference examples have not been revised.
 
 Run `npm ci` and `npm test` for scheduling, tariff validity, TE/TUSD, historical flags and local HTTP integration tests, including the advanced tariff filters, unit separation, pagination, CSV validation and cache availability (no upstream access required).

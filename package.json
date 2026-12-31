@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test",
     "dev": "nodemon index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "verify": "node scripts/verify.js",
+    "verify:production": "node scripts/smokePublicApi.js"
   },
   "keywords": [],
   "author": "",
