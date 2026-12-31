@@ -3,14 +3,14 @@ import {createServer} from 'node:http';
 import { enforceHttpContract, notFound, handleHttpError } from './middleware/httpContract.js';
 import { createMcpRouter } from './routes/mcp.routes.js';
 import { securityHeaders, createRestProtection, restCors } from './middleware/requestSecurity.js';
-import docsRoutes from './routes/docs.routes.js';
+import {createDocsRouter} from './routes/docs.routes.js';
 import municipiosRoutes from './routes/municipios.routes.js';
 import identificadoresRoutes from './routes/identificadores.routes.js';
 import tarifasRoutes from './routes/tarifas.routes.js';
 import distribuidorasRoutes from './routes/distribuidoras.routes.js';
 
 // HTTP composition only: no scheduled jobs or upstream downloads.
-export function createApp({restBudget,mcpBudget,onThrottle}={}) {
+export function createApp({restBudget,mcpBudget,docsBudget,onThrottle}={}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
@@ -29,7 +29,7 @@ export function createApp({restBudget,mcpBudget,onThrottle}={}) {
   app.use(restCors);
   app.use(createRestProtection(restBudget,onThrottle));
   app.use(enforceHttpContract);
-  app.use(docsRoutes);
+  app.use(createDocsRouter(docsBudget,onThrottle));
   app.use((req,res,next)=>{if(req.method==='POST')res.set('Cache-Control','no-store');next();});
   app.use(express.json());
   app.use('/distribuidoras', distribuidorasRoutes);
