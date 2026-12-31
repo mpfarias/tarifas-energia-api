@@ -1,7 +1,7 @@
 {
   "source": "https://dadosabertos.aneel.gov.br/dataset/tarifas-distribuidoras-energia-eletrica",
   "resource_id": "fcf2906c-7c32-4b9b-a637-054e7a5234f4",
-  "retrieved_on": "2026-12-25",
+  "retrieved_on": "2026-12-31",
   "records": [
     {
       "DscClasse": "Residencial",

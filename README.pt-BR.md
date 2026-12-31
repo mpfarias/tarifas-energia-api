@@ -1347,7 +1347,7 @@ A aplicação inicializa o cache e atualiza os dados oficiais em segundo plano: 
 
 ### Resiliência a indisponibilidades da ANEEL
 
-O serviço inicializa a partir de uma captura verificada de tarifas de aplicação residenciais B1 da ANEEL (2026-12-25), quando disponível, e em seguida busca imediatamente os dados oficiais. Atualizações malsucedidas são repetidas após um minuto, enquanto as atualizações de rotina do cache residencial continuam a cada hora. Um cache tarifário é utilizável por no máximo sete dias corridos após a coleta e nunca além da vigência de cada tarifa. Respostas tarifárias incluem `X-Tariff-Source` e `X-Tariff-Data-Date`; dados indisponíveis retornam HTTP 503 com `Retry-After`, em vez de um HTTP 404 enganoso. A captura versionada deve ser atualizada a partir da base oficial ao menos semanalmente; ela não substitui os dados em tempo real.
+O serviço inicializa a partir de uma captura verificada de tarifas de aplicação residenciais B1 da ANEEL (2026-12-31), quando disponível, e em seguida busca imediatamente os dados oficiais. Atualizações malsucedidas são repetidas após um minuto, enquanto as atualizações de rotina do cache residencial continuam a cada hora. Um cache tarifário é utilizável por no máximo sete dias corridos após a coleta e nunca além da vigência de cada tarifa. Respostas tarifárias incluem `X-Tariff-Source` e `X-Tariff-Data-Date`; dados indisponíveis retornam HTTP 503 com `Retry-After`, em vez de um HTTP 404 enganoso. A captura versionada deve ser atualizada a partir da base oficial ao menos semanalmente; ela não substitui os dados em tempo real.
 
 ### Bandeiras anunciadas oficialmente e ainda não incorporadas à base de dados
 
