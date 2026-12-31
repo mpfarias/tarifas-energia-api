@@ -1,6 +1,6 @@
 import express from 'express';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import {createTariffMcpServer} from '../services/mcpTariffServer.js';
+import {createTariffMcpServer} from '../mcp/mcpTariffServer.js';
 import {createRequestBudget,MCP_BUDGET} from '../middleware/requestSecurity.js';
 
 // Public read-only data; no credentials, session storage or cross-origin browser access.

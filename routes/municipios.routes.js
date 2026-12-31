@@ -1,10 +1,5 @@
 import express from 'express';
-import { readFileSync } from 'node:fs';
-import { lookupMunicipality } from '../services/municipalityModel.js';
-const snapshot=JSON.parse(readFileSync(new URL('../data/municipios-distribuidoras.json',import.meta.url),'utf8'));
+import { listarMunicipioDistribuidoras } from '../controllers/municipios.controller.js';
 const router=express.Router();
-router.get('/:codigoIbge/distribuidoras',(req,res)=>{
-  const {status,body}=lookupMunicipality(snapshot,req.params.codigoIbge);
-  return res.status(status).json(body);
-});
+router.get('/:codigoIbge/distribuidoras',listarMunicipioDistribuidoras);
 export default router;

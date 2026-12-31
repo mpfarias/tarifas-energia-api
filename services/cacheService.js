@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { obterTarifasResidenciais } from './aneelService.js';
 import { coalesceRefresh } from './cacheRefresh.js';
-import { selectResidential, saoPauloDate } from './tariffModel.js';
+import { selectResidential, saoPauloDate } from '../domain/tariffModel.js';
 
 const snapshot = JSON.parse(readFileSync(new URL('../data/tarifas-residenciais-snapshot.json', import.meta.url), 'utf8'));
 

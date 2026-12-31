@@ -5,9 +5,9 @@ import {Readable} from 'node:stream';
 import {readFileSync} from 'node:fs';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {mapAdvancedRow,parseAdvancedCSV,encodeAdvancedSnapshot,SOURCE} from '../services/advancedTariffService.js';
-import {createHistoricalCollector,parseHistoricalQuery,queryHistoricalTariffs,decodeHistoricalSnapshot} from '../services/historicalTariffModel.js';
+import {createHistoricalCollector,parseHistoricalQuery,queryHistoricalTariffs,decodeHistoricalSnapshot} from '../domain/historicalTariffModel.js';
 import {createTarifasRouter} from '../routes/tarifas.routes.js';
-import {saoPauloDate} from '../services/tariffModel.js';
+import {saoPauloDate} from '../domain/tariffModel.js';
 
 const now='2026-12-28', cnpj='07522669000192';
 const raw={DatGeracaoConjuntoDados:now,DscREH:'REH 3276/2023',SigAgente:'Neoenergia Brasília',

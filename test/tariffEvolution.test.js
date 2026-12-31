@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {createHistoricalCollector,decodeHistoricalSnapshot} from '../services/historicalTariffModel.js';
-import {parseEvolutionQuery,queryTariffEvolution} from '../services/tariffEvolutionModel.js';
+import {createHistoricalCollector,decodeHistoricalSnapshot} from '../domain/historicalTariffModel.js';
+import {parseEvolutionQuery,queryTariffEvolution} from '../domain/tariffEvolutionModel.js';
 import {createTarifasRouter} from '../routes/tarifas.routes.js';
-import {saoPauloDate} from '../services/tariffModel.js';
+import {saoPauloDate} from '../domain/tariffModel.js';
 import {SOURCE} from '../services/advancedTariffService.js';
 
 const today='2026-12-28',cnpj='07522669000192';

@@ -29,6 +29,10 @@
 
 [Quick start](#quick-start) · [Capabilities](#explore-the-capabilities) · [Endpoints](#api-endpoints) · [AI integration](#ai-integration-via-model-context-protocol-mcp) · [Installation](#getting-started) · [Methodology](#tariff-methodology-and-official-sources) · [Tests](#tests) · [License](#license)
 
+## Internal architecture
+
+Business routes register HTTP handlers in `controllers/`; reusable tariff rules and calculations live in `domain/`, independent of Express, upstream requests and mutable caches. `services/` handles official data acquisition and caching, `mcp/` registers MCP tools, and `middleware/` applies HTTP policy. See [architecture and dependency rules](docs/architecture.md). Public REST and MCP contracts remain unchanged.
+
 ## Version 1.1.0
 
 This release adds three read-only REST operations while preserving the existing API contracts:

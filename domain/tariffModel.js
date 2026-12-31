@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-const coverage = JSON.parse(readFileSync(new URL('../data/distribuidoras-uf.json', import.meta.url), 'utf8')).distribuidoras;
+import coverageData from '../data/distribuidoras-uf.json' with { type: 'json' };
+const coverage = coverageData.distribuidoras;
 
 // ANEEL data dictionary and live dataset (tarifas-homologadas-distribuidoras).
 export const officialFilters = {

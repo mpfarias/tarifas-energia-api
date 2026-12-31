@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { readFile, writeFile, rename } from 'node:fs/promises';
-import { ANEEL_RESOURCE, IBGE_SOURCE, buildMunicipalitySnapshot, serializeMunicipalitySnapshot } from '../services/municipalityModel.js';
-import { saoPauloDate } from '../services/tariffModel.js';
+import { ANEEL_RESOURCE, IBGE_SOURCE, buildMunicipalitySnapshot, serializeMunicipalitySnapshot } from '../domain/municipalityModel.js';
+import { saoPauloDate } from '../domain/tariffModel.js';
 
 // Explicit reporting month: never silently promote a partially published newer month.
 const month=process.argv[2];

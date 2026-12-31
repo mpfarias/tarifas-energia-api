@@ -1,19 +1,21 @@
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import metadata from '../package.json' with { type: 'json' };
 import * as z from 'zod/v4';
-import {SOURCE,getAdvancedSnapshot,getHistoricalSnapshot,parseAdvancedQuery,queryAdvancedTariffs} from './advancedTariffService.js';
-import {parseHistoricalQuery,queryHistoricalTariffs} from './historicalTariffModel.js';
-import {parseEvolutionQuery,queryTariffEvolution} from './tariffEvolutionModel.js';
-import {parseComparisonQuery,queryTariffComparison} from './tariffComparisonModel.js';
-import {parseWhiteTariffQuery,simulateWhiteTariff} from './whiteTariffModel.js';
-import {parseTariffBatch,queryTariffBatch} from './tariffBatchModel.js';
-import {saoPauloDate} from './tariffModel.js';
+import {getAdvancedSnapshot,getHistoricalSnapshot} from '../services/advancedTariffService.js';
+import {SOURCE} from '../domain/aneelSource.js';
+import {parseAdvancedQuery,queryAdvancedTariffs} from '../domain/advancedTariffModel.js';
+import {parseHistoricalQuery,queryHistoricalTariffs} from '../domain/historicalTariffModel.js';
+import {parseEvolutionQuery,queryTariffEvolution} from '../domain/tariffEvolutionModel.js';
+import {parseComparisonQuery,queryTariffComparison} from '../domain/tariffComparisonModel.js';
+import {parseWhiteTariffQuery,simulateWhiteTariff} from '../domain/whiteTariffModel.js';
+import {parseTariffBatch,queryTariffBatch} from '../domain/tariffBatchModel.js';
+import {saoPauloDate} from '../domain/tariffModel.js';
 
 import flags,{announcedFlags} from '../data/bandeiras.js';
-import {parseEnergySavings,simulateEnergySavings} from './energySavingsModel.js';
+import {parseEnergySavings,simulateEnergySavings} from '../domain/energySavingsModel.js';
 
-import {parseEquipmentProfile,estimateEquipmentProfile,equipmentProfileId} from './equipmentProfileModel.js';
-import {parseEnergyMeasurements,analyzeEnergyMeasurements,measurementZones,timestampPattern} from './energyMeasurementsModel.js';
+import {parseEquipmentProfile,estimateEquipmentProfile,equipmentProfileId} from '../domain/equipmentProfileModel.js';
+import {parseEnergyMeasurements,analyzeEnergyMeasurements,measurementZones,timestampPattern} from '../domain/energyMeasurementsModel.js';
 const text=z.string().min(1).max(120);
 const cnpj=z.string().regex(/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/).describe('Exact distributor CNPJ; preserve leading zeros.');
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Non-future validity date, YYYY-MM-DD, Brasília.');

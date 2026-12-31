@@ -1,7 +1,8 @@
+import metadata from '../package.json' with { type: 'json' };
 import bandeiras, { announcedFlags } from '../data/bandeiras.js';
-import { flagForMonth, effectiveFlagHistory } from '../services/flagModel.js';
-import { isCurrent, saoPauloDate, estimateEnergy } from '../services/tariffModel.js';
-import { SOURCE } from '../services/advancedTariffService.js';
+import { flagForMonth, effectiveFlagHistory } from '../domain/flagModel.js';
+import { isCurrent, saoPauloDate, estimateEnergy } from '../domain/tariffModel.js';
+import { SOURCE } from '../domain/aneelSource.js';
 
 export const listarDistribuidoras = (req, res) => {
   res.json({ sucesso: true, dados: global.cachedDistribuidoras || [] });
@@ -104,4 +105,27 @@ export const obterBandeiraAtual = (req, res) => {
 
 export const listarHistoricoBandeiras = (req, res) => {
   res.json({ sucesso: true, dados: effectiveFlagHistory(bandeiras, announcedFlags, saoPauloDate().slice(0, 7)) });
+};
+
+export const statusDistribuidoras = (req, res) => {
+    res.json({ sucesso: true, dados: { status: 'ok', versao: metadata.version } });
+};
+
+export const listarSelecionaveis = (req, res) => {
+    const lista = (global.cachedDistribuidoras || []).map(d => ({
+        nome: d.distribuidora,
+        slug: d.slug
+    }));
+    res.json({ sucesso: true, dados: lista.sort((a, b) => a.nome.localeCompare(b.nome)) });
+};
+
+export const listarPorEstado = (req, res) => {
+    const uf = req.params.uf.toUpperCase();
+
+    const resultado = (global.cachedDistribuidoras || []).filter(d => Array.isArray(d.estados) ? d.estados.includes(uf) : d.estado?.toUpperCase() === uf);
+    if (!resultado.length) {
+        return res.status(404).json({ sucesso: false, erro: 'Nenhuma distribuidora encontrada para esse estado.' });
+    }
+
+    res.json({ sucesso: true, dados: resultado });
 };

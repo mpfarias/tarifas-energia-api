@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { officialFilters } from './tariffModel.js';
+import { officialFilters } from '../domain/tariffModel.js';
 
 const API = 'https://dadosabertos.aneel.gov.br/api/3/action/';
 const TARIFFS = 'fcf2906c-7c32-4b9b-a637-054e7a5234f4';

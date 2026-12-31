@@ -5,8 +5,8 @@ import express from 'express';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {createMcpRouter} from '../routes/mcp.routes.js';
-import {createHistoricalCollector} from '../services/historicalTariffModel.js';
-import {saoPauloDate} from '../services/tariffModel.js';
+import {createHistoricalCollector} from '../domain/historicalTariffModel.js';
+import {saoPauloDate} from '../domain/tariffModel.js';
 
 const a='07522669000192',b='02341470000144',today=saoPauloDate();
 const dims={classe:'Residencial',subclasse:'Residencial',subgrupo:'B1',modalidade:'Convencional',posto:'Não se aplica',unidade:'R$/kWh'};

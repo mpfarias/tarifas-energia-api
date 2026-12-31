@@ -29,6 +29,10 @@
 
 [Começar](#experimente-agora) · [Funcionalidades](#explore-as-funcionalidades) · [Endpoints](#endpoints-da-api) · [Integração com IA](#integração-com-ia-via-model-context-protocol-mcp) · [Instalação](#como-começar) · [Metodologia](#metodologia-tarifária-e-fontes-oficiais) · [Testes](#testes) · [Licença](#licença)
 
+## Arquitetura interna
+
+As rotas de negócio registram os manipuladores HTTP em `controllers/`; regras tarifárias e cálculos reutilizáveis ficam em `domain/`, independentes do Express, de requisições externas e de caches mutáveis. `services/` cuida da coleta oficial e do cache, `mcp/` registra as ferramentas MCP e `middleware/` aplica a política HTTP. Consulte a [arquitetura e regras de dependência](docs/architecture.md#português). Os contratos públicos REST e MCP permanecem inalterados.
+
 ## Versão 1.1.0
 
 Esta versão acrescenta três operações REST de leitura, preservando os contratos existentes da API:

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import routes from '../routes/distribuidoras.routes.js';
-import { saoPauloDate } from '../services/tariffModel.js';
+import { saoPauloDate } from '../domain/tariffModel.js';
 import flags from '../data/bandeiras.js';
 import { SOURCE } from '../services/advancedTariffService.js';
 test('HTTP endpoints: status, input validation, estimates and expired tariffs', async () => {

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { selectResidential, officialFilters, estimateEnergy, decimal } from '../services/tariffModel.js';
-import { parseFlags, flagForMonth, effectiveFlagHistory } from '../services/flagModel.js';
+import { selectResidential, officialFilters, estimateEnergy, decimal } from '../domain/tariffModel.js';
+import { parseFlags, flagForMonth, effectiveFlagHistory } from '../domain/flagModel.js';
 import flags, { announcedFlags } from '../data/bandeiras.js';
 const base = { ...officialFilters, SigAgente: 'Neoenergia Brasília', NumCNPJDistribuidora: '07522669000192',
   DatInicioVigencia: '2026-10-22', DatFimVigencia: '2027-10-21', VlrTE: '380,82', VlrTUSD: '453,47' };
