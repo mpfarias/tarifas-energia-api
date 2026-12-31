@@ -1,6 +1,6 @@
 import bandeiras from '../data/bandeiras.js';
 import { obterBandeirasANEEL } from './aneelService.js';
-import { parseFlags } from './flagModel.js';
+import { parseFlags } from '../domain/flagModel.js';
 import { coalesceRefresh } from './cacheRefresh.js';
 export const refreshFlags = coalesceRefresh(async () => {
   const next = parseFlags(await obterBandeirasANEEL());

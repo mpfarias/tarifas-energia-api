@@ -2,10 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import express from 'express';
-import {parseIdentifier,resolveDistributor} from '../services/distributorIdentity.js';
+import {parseIdentifier,resolveDistributor} from '../domain/distributorIdentity.js';
 import {decodeAdvancedSnapshot} from '../services/advancedTariffService.js';
 import {snapshotTariffs} from '../services/cacheService.js';
-import {saoPauloDate} from '../services/tariffModel.js';
+import {saoPauloDate} from '../domain/tariffModel.js';
 import {createIdentifiersRouter} from '../routes/identificadores.routes.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../data/'+name,import.meta.url),'utf8'));

@@ -1,6 +1,5 @@
 import express from 'express';
-import metadata from '../package.json' with { type: 'json' };
-import { isCurrent, saoPauloDate } from '../services/tariffModel.js';
+import { requireResidentialCache } from '../middleware/residentialCacheGuard.js';
 import {
     listarDistribuidoras,
     buscarDistribuidora,
@@ -10,35 +9,18 @@ import {
     obterBandeiraAtual,
     listarHistoricoBandeiras,
     obterCSVdaANEEL,
-    buscarDistribuidorasPorNome
+    buscarDistribuidorasPorNome,
+    statusDistribuidoras,
+    listarSelecionaveis,
+    listarPorEstado
 } from '../controllers/distribuidoras.controller.js';
 
 const router = express.Router();
 
-// The health, flags and CSV metadata routes do not require a loaded tariff cache.
-router.use((req, res, next) => {
-    if (['/status', '/bandeira/atual', '/bandeira/historico', '/atualizar/csv-url'].includes(req.path.toLowerCase().replace(/\/$/, ''))) return next();
-    const source = global.tariffCacheSource;
-    if (source) {
-        const age = (Date.parse(saoPauloDate()) - Date.parse(source.date)) / 86400000;
-        if (!Number.isFinite(age) || age < 0 || age > 7) global.cachedDistribuidoras = [];
-        else global.cachedDistribuidoras = (global.cachedDistribuidoras || []).filter(row => isCurrent(row));
-    }
-    if (!global.cachedDistribuidoras?.length) {
-        res.set('Retry-After', '60');
-        return res.status(503).json({ sucesso: false, erro: 'Tarifas vigentes temporariamente indisponíveis.' });
-    }
-    if (source) {
-        res.set('X-Tariff-Source', source.type);
-        res.set('X-Tariff-Data-Date', source.date);
-    }
-    next();
-});
+router.use(requireResidentialCache);
 
 // ROTAS FIXAS PRIMEIRO
-router.get('/status', (req, res) => {
-    res.json({ sucesso: true, dados: { status: 'ok', versao: metadata.version } });
-});
+router.get('/status', statusDistribuidoras);
 
 router.get('/buscar', buscarDistribuidorasPorNome);
 router.get('/cache', listarDistribuidorasCache);
@@ -46,23 +28,8 @@ router.get('/atualizar/csv-url', obterCSVdaANEEL);
 router.get('/bandeira/atual', obterBandeiraAtual);
 router.get('/bandeira/historico', listarHistoricoBandeiras);
 router.get('/slugs', listarSlugsDistribuidoras);
-router.get('/selecionaveis', (req, res) => {
-    const lista = (global.cachedDistribuidoras || []).map(d => ({
-        nome: d.distribuidora,
-        slug: d.slug
-    }));
-    res.json({ sucesso: true, dados: lista.sort((a, b) => a.nome.localeCompare(b.nome)) });
-});
-router.get('/estado/:uf', (req, res) => {
-    const uf = req.params.uf.toUpperCase();
-
-    const resultado = (global.cachedDistribuidoras || []).filter(d => Array.isArray(d.estados) ? d.estados.includes(uf) : d.estado?.toUpperCase() === uf);
-    if (!resultado.length) {
-        return res.status(404).json({ sucesso: false, erro: 'Nenhuma distribuidora encontrada para esse estado.' });
-    }
-
-    res.json({ sucesso: true, dados: resultado });
-});
+router.get('/selecionaveis', listarSelecionaveis);
+router.get('/estado/:uf', listarPorEstado);
 
 router.post('/projecao', projetarConsumo);
 

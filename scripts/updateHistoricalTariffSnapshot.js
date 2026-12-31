@@ -3,7 +3,7 @@ import {createReadStream} from 'node:fs';
 import {writeFile,rename} from 'node:fs/promises';
 import {gzipSync} from 'node:zlib';
 import {SOURCE,parseAdvancedCSV,mapAdvancedRow,encodeAdvancedSnapshot} from '../services/advancedTariffService.js';
-import {createHistoricalCollector,decodeHistoricalSnapshot} from '../services/historicalTariffModel.js';
+import {createHistoricalCollector,decodeHistoricalSnapshot} from '../domain/historicalTariffModel.js';
 
 // Optional local input is for an independently downloaded, verified official CSV.
 const stream=process.argv[2]?createReadStream(process.argv[2]):

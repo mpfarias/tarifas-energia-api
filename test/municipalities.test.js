@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import express from 'express';
-import {buildMunicipalitySnapshot,lookupMunicipality,serializeMunicipalitySnapshot} from '../services/municipalityModel.js';
+import {buildMunicipalitySnapshot,lookupMunicipality,serializeMunicipalitySnapshot} from '../domain/municipalityModel.js';
 import routes from '../routes/municipios.routes.js';
 
 const snapshot=JSON.parse(readFileSync(new URL('../data/municipios-distribuidoras.json',import.meta.url)));

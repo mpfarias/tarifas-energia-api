@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import express from 'express';
 import { mapAdvancedRow, parseAdvancedCSV, parseAdvancedQuery, queryAdvancedTariffs } from '../services/advancedTariffService.js';
 import { createTarifasRouter } from '../routes/tarifas.routes.js';
-import { saoPauloDate } from '../services/tariffModel.js';
+import { saoPauloDate } from '../domain/tariffModel.js';
 
 const today = '2026-12-28';
 const raw = {
