@@ -65,3 +65,13 @@ test('advanced provider compatibility exports refer to the domain implementation
   assert.equal(legacyAdvanced.parseAdvancedQuery,advanced.parseAdvancedQuery);
   assert.equal(legacyAdvanced.queryAdvancedTariffs,advanced.queryAdvancedTariffs);
 });
+
+test('REST and MCP tariff adapters use shared operation orchestration rather than query models',()=>{
+  for(const file of ['controllers/tarifas.controller.js','mcp/mcpTariffServer.js']){
+    const refs=imports(file);
+    assert.ok(refs.includes('../services/tariffOperations.js'),file);
+    assert.ok(!refs.includes('../services/advancedTariffService.js'),file);
+    assert.doesNotMatch(code(file),/\b(?:getAdvancedSnapshot|getHistoricalSnapshot|parseAdvancedQuery|queryHistoricalTariffs|simulateEnergySavings)\b/,file);
+  }
+  assert.doesNotMatch(code('services/tariffOperations.js'),/\b(?:express|McpServer|req\.|res\.)\b/);
+});

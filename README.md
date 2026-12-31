@@ -33,6 +33,8 @@
 
 Business routes register HTTP handlers in `controllers/`; reusable tariff rules and calculations live in `domain/`, independent of Express, upstream requests and mutable caches. `services/` handles official data acquisition and caching, `mcp/` registers MCP tools, and `middleware/` applies HTTP policy. See [architecture and dependency rules](docs/architecture.md). Public REST and MCP contracts remain unchanged.
 
+REST and MCP now share `services/tariffOperations.js` for the nine common read-only operations: input validation, snapshot selection, flag lookup, domain execution and source metadata. REST-specific pagination, HTTP status/headers, MCP schema limits and tool result envelopes remain unchanged. Parity tests exercise both transports using the same fixtures.
+
 ## Version 1.1.0
 
 This release adds three read-only REST operations while preserving the existing API contracts:

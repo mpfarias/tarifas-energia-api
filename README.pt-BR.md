@@ -33,6 +33,8 @@
 
 As rotas de negócio registram os manipuladores HTTP em `controllers/`; regras tarifárias e cálculos reutilizáveis ficam em `domain/`, independentes do Express, de requisições externas e de caches mutáveis. `services/` cuida da coleta oficial e do cache, `mcp/` registra as ferramentas MCP e `middleware/` aplica a política HTTP. Consulte a [arquitetura e regras de dependência](docs/architecture.md#português). Os contratos públicos REST e MCP permanecem inalterados.
 
+REST e MCP compartilham `services/tariffOperations.js` nas nove operações de leitura em comum: validação, seleção de snapshots, consulta de bandeiras, execução do domínio e metadados de origem. Permanecem inalterados a paginação de cada transporte, os status/cabeçalhos HTTP, os limites dos esquemas MCP e os formatos de resposta. Testes de paridade exercitam os dois transportes com os mesmos dados de teste.
+
 ## Versão 1.1.0
 
 Esta versão acrescenta três operações REST de leitura, preservando os contratos existentes da API:
