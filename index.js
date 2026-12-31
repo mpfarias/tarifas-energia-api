@@ -18,7 +18,7 @@ server.listen(PORT, () => {
   console.log(`Servidor rodando em http://localhost:${PORT}`);
   setInterval(()=>{
     const counts=counters.drain();
-    if(counts.rest||counts.mcp)console.warn(JSON.stringify({event:'api_capacity_rejections',interval_seconds:60,...counts}));
+    if(counts.rest||counts.mcp||counts.docs)console.warn(JSON.stringify({event:'api_capacity_rejections',interval_seconds:60,...counts}));
   },60000).unref();
   startCacheRefresh(carregarDistribuidorasResidenciais);
   startCacheRefresh(refreshFlags);

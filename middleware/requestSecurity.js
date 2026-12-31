@@ -46,7 +46,7 @@ export function createRestProtection(options=REST_BUDGET,onThrottle=()=>{}){
   return (req,res,next)=>{
     if(Buffer.byteLength(req.originalUrl,'utf8')>8192)
       return jsonError(res,414,'URL da requisição excede o limite permitido.');
-    // Swagger and health checks keep their own behavior and never consume
+    // Swagger has a dedicated limiter; health checks never consume
     // the data-operation budget. OPTIONS is a cheap, side-effect-free check.
     if(docPath.test(req.path)||healthPath.test(req.path)&&['GET','HEAD'].includes(req.method)||req.method==='OPTIONS')return next();
     if(!acquire(res)){onThrottle('rest');return jsonError(res.set('Retry-After','1'),429,'Muitas requisições. Tente novamente em instantes.');}
@@ -67,9 +67,9 @@ export function restCors(req,res,next){
 
 // Only bounded aggregate counters; no addresses, paths, bodies or credentials.
 export function createSecurityCounters(){
-  const totals={rest:0,mcp:0};
+  const totals={rest:0,mcp:0,docs:0};
   return {
     record(kind){if(Object.hasOwn(totals,kind))totals[kind]=Math.min(Number.MAX_SAFE_INTEGER,totals[kind]+1);},
-    drain(){const snapshot={...totals};totals.rest=0;totals.mcp=0;return snapshot;}
+    drain(){const snapshot={...totals};totals.rest=0;totals.mcp=0;totals.docs=0;return snapshot;}
   };
 }

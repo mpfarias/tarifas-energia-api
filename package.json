@@ -19,6 +19,7 @@
     "axios": "^1.9.0",
     "csv-parser": "^3.2.0",
     "express": "^5.1.0",
+    "express-rate-limit": "8.7.6",
     "swagger-ui-dist": "5.36.0",
     "zod": "4.6.7"
   },

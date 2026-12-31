@@ -107,3 +107,43 @@ test('real incomplete REST body occupies one slot and disconnect releases it',as
     slow.destroy();server.closeAllConnections();await new Promise(r=>server.close(r));
   }
 });
+
+test('the six docs routes share a separate limit; spoofed IPs cannot evade it and REST remains available',async()=>{
+  const paths=['/docs','/openapi.json','/docs/init.js','/docs/theme.css','/docs/assets/swagger-ui.css','/docs/assets/swagger-ui-bundle.js'];
+  const throttled=[];
+  const app=createApp({docsBudget:{limit:6,windowMs:10000},restBudget:{burst:1,perSecond:1,maxActive:1,now:()=>0},onThrottle:kind=>throttled.push(kind)});
+  await withServer(app,async base=>{
+    for(const path of paths){
+      const r=await fetch(base+path,{headers:{'X-Forwarded-For':'192.0.2.1'}});
+      assert.equal(r.status,200,path);await r.arrayBuffer();
+    }
+    for(const [i,path] of paths.entries()){
+      const r=await fetch(base+path,{headers:{'X-Forwarded-For':'192.0.2.'+(i+2)}});
+      assert.equal(r.status,429,path);
+      assert.ok(Number(r.headers.get('retry-after'))>=1);assert.equal(r.headers.get('cache-control'),'no-store');
+      assert.equal((await r.json()).sucesso,false);
+    }
+    const head=await fetch(base+'/docs',{method:'HEAD'});
+    assert.equal(head.status,429);assert.equal(await head.text(),'');
+    const options=await fetch(base+'/docs',{method:'OPTIONS'});assert.equal(options.status,204);
+    const data=await fetch(base+'/distribuidoras/bandeira/historico');assert.equal(data.status,200);await data.text();
+    const data2=await fetch(base+'/distribuidoras/bandeira/historico');assert.equal(data2.status,429);await data2.text();
+    const health=await fetch(base+'/distribuidoras/status');assert.equal(health.status,200);await health.text();
+    assert.deepEqual(throttled,[...Array(7).fill('docs'),'rest']);
+  });
+});
+
+test('documentation limiter is isolated per instance and preserves HEAD and conditional file responses',async()=>{
+  await withServer(createApp({docsBudget:{limit:4,windowMs:10000}}),async base=>{
+    const first=await fetch(base+'/docs');assert.equal(first.status,200);
+    const etag=first.headers.get('etag');assert.ok(etag);await first.text();
+    const conditional=await fetch(base+'/docs',{cache:'force-cache',headers:{'If-None-Match':etag}});assert.equal(conditional.status,304);
+    const head=await fetch(base+'/docs',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
+    const range=await fetch(base+'/docs',{headers:{Range:'bytes=0-9'}});assert.equal(range.status,206);assert.equal((await range.arrayBuffer()).byteLength,10);
+    const limited=await fetch(base+'/docs');assert.equal(limited.status,429);await limited.text();
+  });
+  await withServer(createApp({docsBudget:{limit:1,windowMs:10000}}),async base=>{
+    const r=await fetch(base+'/docs');assert.equal(r.status,200);await r.text();
+    const blocked=await fetch(base+'/docs');assert.equal(blocked.status,429);await blocked.text();
+  });
+});

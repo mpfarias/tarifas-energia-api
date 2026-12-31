@@ -68,7 +68,7 @@ test('aggregate monitoring records separate budgets and resets without user data
     for(const [f,status] of [[get,200],[get,429],[post,400],[post,429]]){
       const r=await f();assert.equal(r.status,status);await r.text();
     }
-    c.record('unknown');assert.deepEqual(c.drain(),{rest:1,mcp:1});assert.deepEqual(c.drain(),{rest:0,mcp:0});
+    c.record('unknown');assert.deepEqual(c.drain(),{rest:1,mcp:1,docs:0});assert.deepEqual(c.drain(),{rest:0,mcp:0,docs:0});
   }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });
 test('malformed and injection-shaped input cannot alter prototypes or trigger an external fetch',async()=>{
