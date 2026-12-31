@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import {createApp} from '../app.js';
-import {saoPauloDate} from '../domain/tariffModel.js';
+import {officialFilters,saoPauloDate} from '../domain/tariffModel.js';
+import {createResidentialCache} from '../services/cacheService.js';
 
 const read = name => readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const spec=JSON.parse(read('docs/openapi.json'));
@@ -26,11 +27,12 @@ test('both README endpoint tables match every OpenAPI operation plus documentati
 });
 
 test('bounded local performance smoke: 32 requests in waves of eight, correct output and no cache mutation',{timeout:30000},async t=>{
-  const previous=global.cachedDistribuidoras;
   const today=saoPauloDate();
-  const rows=[{distribuidora:'Fixture',slug:'fixture',estado:'DF',estados:['DF'],tarifa_energia_kwh:.3,tarifa_uso_kwh:.4,inicio_vigencia:today,fim_vigencia:today}];
-  const before=structuredClone(rows);global.cachedDistribuidoras=rows;
-  const server=createApp().listen(0,'127.0.0.1');
+  const records=[{...officialFilters,SigAgente:'Fixture',NumCNPJDistribuidora:'07522669000192',DatInicioVigencia:today,DatFimVigencia:today,VlrTE:300,VlrTUSD:400}];
+  const cache=createResidentialCache({capture:{retrieved_on:today,records}});
+  cache.initialize();
+  const snapshot=cache.getSnapshot(),before=structuredClone(snapshot);
+  const server=createApp({getResidentialSnapshot:cache.getSnapshot}).listen(0,'127.0.0.1');
   await new Promise((res,rej)=>{server.once('listening',res);server.once('error',rej);});
   const base=`http://127.0.0.1:${server.address().port}`;
   const samples=[];
@@ -47,6 +49,6 @@ test('bounded local performance smoke: 32 requests in waves of eight, correct ou
     samples.sort((a,b)=>a-b);
     const p95=samples[Math.ceil(.95*samples.length)-1];
     t.diagnostic(`local fixture: ${samples.length} requests, p95 ${p95.toFixed(1)} ms (5 s smoke timeout, not production SLA)`);
-    assert.equal(global.cachedDistribuidoras,rows);assert.deepEqual(rows,before);
-  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));global.cachedDistribuidoras=previous;}
+    assert.equal(cache.getSnapshot(),snapshot);assert.deepEqual(snapshot,before);
+  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });

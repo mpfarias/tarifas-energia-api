@@ -5,4 +5,3 @@ export function createIdentifiersRouter(getAdvanced,getResidential) {
   router.get('/distribuidoras',createIdentifiersController(getAdvanced,getResidential));
   return router;
 }
-export default createIdentifiersRouter();

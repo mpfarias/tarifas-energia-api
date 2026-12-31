@@ -5,12 +5,12 @@ import { isCurrent, saoPauloDate, estimateEnergy } from '../domain/tariffModel.j
 import { SOURCE } from '../domain/aneelSource.js';
 
 export const listarDistribuidoras = (req, res) => {
-  res.json({ sucesso: true, dados: global.cachedDistribuidoras || [] });
+  res.json({ sucesso: true, dados: res.locals.residentialSnapshot.rows });
 };
 
 export const buscarDistribuidora = (req, res) => {
   const { slug } = req.params;
-  const dist = (global.cachedDistribuidoras || []).find(d => d.slug === slug);
+  const dist = (res.locals.residentialSnapshot.rows).find(d => d.slug === slug);
 
   if (!dist) {
     return res.status(404).json({ sucesso: false, erro: 'Distribuidora não encontrada' });
@@ -34,7 +34,7 @@ export const projetarConsumo = (req, res) => {
     return res.status(400).json({ sucesso: false, erro: 'O campo distribuidora_slug deve ser uma string não vazia.' });
   }
 
-  const dist = (global.cachedDistribuidoras || []).find(
+  const dist = (res.locals.residentialSnapshot.rows).find(
     d => d.slug === distribuidora_slug.toLowerCase()
   );
 
@@ -67,12 +67,12 @@ export const obterCSVdaANEEL = (req, res) => {
 };
 
 export const listarDistribuidorasCache = (req, res) => {
-  const unicas = [...new Set((global.cachedDistribuidoras || []).map(d => d.distribuidora))];
+  const unicas = [...new Set((res.locals.residentialSnapshot.rows).map(d => d.distribuidora))];
   res.json({ sucesso: true, dados: unicas.sort() });
 };
 
 export const listarSlugsDistribuidoras = (req, res) => {
-  const slugs = (global.cachedDistribuidoras || []).map(d => d.slug);
+  const slugs = (res.locals.residentialSnapshot.rows).map(d => d.slug);
   res.json({ sucesso: true, dados: slugs.sort() });
 };
 
@@ -83,7 +83,7 @@ export const buscarDistribuidorasPorNome = (req, res) => {
     return res.status(400).json({ sucesso: false, erro: 'Informe o parâmetro ?nome=' });
   }
 
-  const resultados = (global.cachedDistribuidoras || []).filter(d =>
+  const resultados = (res.locals.residentialSnapshot.rows).filter(d =>
     d.distribuidora.toLowerCase().includes(termo)
   );
 
@@ -112,7 +112,7 @@ export const statusDistribuidoras = (req, res) => {
 };
 
 export const listarSelecionaveis = (req, res) => {
-    const lista = (global.cachedDistribuidoras || []).map(d => ({
+    const lista = (res.locals.residentialSnapshot.rows).map(d => ({
         nome: d.distribuidora,
         slug: d.slug
     }));
@@ -122,7 +122,7 @@ export const listarSelecionaveis = (req, res) => {
 export const listarPorEstado = (req, res) => {
     const uf = req.params.uf.toUpperCase();
 
-    const resultado = (global.cachedDistribuidoras || []).filter(d => Array.isArray(d.estados) ? d.estados.includes(uf) : d.estado?.toUpperCase() === uf);
+    const resultado = (res.locals.residentialSnapshot.rows).filter(d => Array.isArray(d.estados) ? d.estados.includes(uf) : d.estado?.toUpperCase() === uf);
     if (!resultado.length) {
         return res.status(404).json({ sucesso: false, erro: 'Nenhuma distribuidora encontrada para esse estado.' });
     }

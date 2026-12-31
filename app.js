@@ -5,12 +5,12 @@ import { createMcpRouter } from './routes/mcp.routes.js';
 import { securityHeaders, createRestProtection, restCors } from './middleware/requestSecurity.js';
 import {createDocsRouter} from './routes/docs.routes.js';
 import municipiosRoutes from './routes/municipios.routes.js';
-import identificadoresRoutes from './routes/identificadores.routes.js';
+import {createIdentifiersRouter} from './routes/identificadores.routes.js';
 import tarifasRoutes from './routes/tarifas.routes.js';
-import distribuidorasRoutes from './routes/distribuidoras.routes.js';
+import {createDistribuidorasRouter} from './routes/distribuidoras.routes.js';
 
 // HTTP composition only: no scheduled jobs or upstream downloads.
-export function createApp({restBudget,mcpBudget,docsBudget,onThrottle}={}) {
+export function createApp({restBudget,mcpBudget,docsBudget,onThrottle,getResidentialSnapshot}={}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
@@ -32,10 +32,10 @@ export function createApp({restBudget,mcpBudget,docsBudget,onThrottle}={}) {
   app.use(createDocsRouter(docsBudget,onThrottle));
   app.use((req,res,next)=>{if(req.method==='POST')res.set('Cache-Control','no-store');next();});
   app.use(express.json());
-  app.use('/distribuidoras', distribuidorasRoutes);
+  app.use('/distribuidoras', createDistribuidorasRouter(getResidentialSnapshot));
   app.use('/tarifas', tarifasRoutes);
   app.use('/municipios', municipiosRoutes);
-  app.use('/identificadores', identificadoresRoutes);
+  app.use('/identificadores', createIdentifiersRouter(undefined,getResidentialSnapshot));
   app.get('/', (req, res) => res.send('API de Tarifas Elétricas do Brasil'));
   app.use(notFound);
   app.use(handleHttpError);

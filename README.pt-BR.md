@@ -1332,6 +1332,8 @@ O servidor HTTP limita o recebimento dos cabeçalhos a 10 segundos e da requisi�
 
 ## Inicializar o cache de dados
 
+O estado do cache residencial é privado à instância do serviço: uma captura imutável reúne tarifas e fonte/data. Cada resposta HTTP residencial dependente do cache utiliza a mesma captura no corpo e nos cabeçalhos de proveniência; a identificação de distribuidoras consulta o mesmo provedor. Capturas vencidas ou futuras e tarifas fora da vigência são excluídas sem mutação; falhas de atualização preservam a última captura válida e atualizações simultâneas compartilham um único download. Os contratos HTTP/MCP, o agendamento e o limite de sete dias permanecem inalterados.
+
 A aplicação inicializa o cache e atualiza os dados oficiais em segundo plano: tarifas residenciais e bandeiras a cada hora, tarifas avançadas/históricas diariamente, com novas tentativas após falhas. Atualizações simultâneas do mesmo conjunto compartilham um download. Os limites existentes de atualização e vigência permanecem aplicáveis.
 
 **Mudança incompatível restrita à antiga rota de manutenção:** `/carregar-cache` foi descontinuada permanentemente. Responde HTTP 410 e JSON (HEAD não possui corpo) para todos os métodos HTTP suportados, sem disparar download ou alterar o cache. Não há substituto público. As 28 operações REST documentadas e as nove ferramentas MCP permanecem inalteradas. Integrações devem retirar chamadas manuais de atualização e usar `/distribuidoras/status` para verificar se o serviço está ativo; consultas tarifárias retornam 503 quando os dados necessários estão indisponíveis. `app.js` compõe as rotas HTTP sem iniciar atualizações; `index.js` controla a inicialização e o agendamento em segundo plano.

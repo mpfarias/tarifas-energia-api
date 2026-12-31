@@ -1331,6 +1331,8 @@ The HTTP server limits header receipt to 10 seconds and request receipt to 30 se
 
 ## Initialize the data cache
 
+Residential cache state is private to its service instance: one immutable capture contains both tariff rows and source/date. Every cache-dependent residential HTTP response uses a single capture for its body and provenance headers, and distributor identity lookup reads the same provider. Expired or future-dated captures and expired rows are excluded without mutation; failed refreshes preserve the last valid capture, and overlapping refreshes share a single download. The existing HTTP/MCP contracts, refresh schedule, and seven-day freshness limits are unchanged.
+
 The application initializes its cache and refreshes official data in the background: residential tariffs and flags hourly, advanced/historical tariffs daily, with retry after failures. Concurrent refreshes of the same dataset share a single download. The existing freshness and validity limits still apply.
 
 **Breaking change limited to the former maintenance route:** `/carregar-cache` is permanently retired. It responds with HTTP 410 and JSON (HEAD has no body) for every supported HTTP method, without triggering a download or changing the cache. No public replacement exists. The 28 documented REST operations and nine MCP tools are unaffected. Integrators should remove manual refresh calls and use `/distribuidoras/status` for liveness; tariff queries return 503 when required data is unavailable. `app.js` composes HTTP routes without starting refresh jobs; `index.js` owns startup and background scheduling.

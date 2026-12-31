@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import {createApp} from '../app.js';
 
 test('actual HTTP app retires manual cache refresh for all client methods without mutating cache', async () => {
-  const old=global.cachedDistribuidoras,oldSource=global.tariffCacheSource;
   const rows=Object.freeze([{slug:'sentinel'}]),source=Object.freeze({type:'test',date:'2025-01-01'});
-  global.cachedDistribuidoras=rows;
-  global.tariffCacheSource=source;
-  const server=createApp().listen(0,'127.0.0.1');
+  const snapshot=Object.freeze({rows,source});
+  let reads=0;
+  const server=createApp({getResidentialSnapshot:()=>{reads++;return snapshot;}}).listen(0,'127.0.0.1');
   await new Promise(resolve=>server.once('listening',resolve));
   const base='http://127.0.0.1:'+server.address().port;
   try{
@@ -22,8 +21,9 @@ test('actual HTTP app retires manual cache refresh for all client methods withou
     for (const path of ['/CARREGAR-CACHE','/carregar-cache/']) {
       const res=await fetch(base+path);assert.equal(res.status,410);await res.text();
     }
-    assert.equal(global.cachedDistribuidoras,rows);
-    assert.equal(global.tariffCacheSource,source);
+    assert.equal(reads,0);
+    assert.equal(snapshot.rows,rows);
+    assert.equal(snapshot.source,source);
     const status=await fetch(base+'/distribuidoras/status');
     assert.equal(status.status,200);assert.equal((await status.json()).dados.status,'ok');
     const spec=await fetch(base+'/openapi.json');assert.equal(spec.status,200);
@@ -31,6 +31,5 @@ test('actual HTTP app retires manual cache refresh for all client methods withou
   }finally{
     server.closeAllConnections();
     await new Promise(resolve=>server.close(resolve));
-    global.cachedDistribuidoras=old;global.tariffCacheSource=oldSource;
   }
 });
